@@ -1,0 +1,50 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>N8n - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/n8n/</link><description>N8n - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Sun, 16 Jun 2024 01:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/n8n/" rel="self" type="application/rss+xml"/><item><title>From Cronicle to n8n: Practicing Automated Workflows</title><link>https://plutotree.me/en/2024/06/from-cronicle-to-n8n-as-workflow-solution/</link><pubDate>Sun, 16 Jun 2024 01:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/from-cronicle-to-n8n-as-workflow-solution/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/09/Zqor7I.jpg" referrerpolicy="no-referrer">
+            </div><p>I recently started tinkering with my servers again, focusing on a few unsatisfactory parts of the data update flow:</p>
+<ol>
+<li>Git repository sync: the Guangzhou and Hong Kong servers run git pull every minute via crontab;</li>
+<li>Blog sync: a crontab job on the server runs git fetch, compares the diff, and then triggers the build;</li>
+<li>Cronicle deployment: the Guangzhou server had no Cronicle, so scheduled scripts depended on crontab and execution status could not be viewed in a page.</li>
+</ol>
+<h3 id="deploying-cronicle">Deploying Cronicle</h3>
+<p>To simplify scheduled-job management on the Guangzhou server, I deployed <a href="https://cronicle.net/" target="_blank" rel="noopener noreffer ">Cronicle</a>. There were quite a few steps, but thanks to earlier experience I finished in about ten minutes:</p>
+<ol>
+<li>Apply for and configure a domain, and set up CNAME forwarding;</li>
+<li>Configure Nginx and apply for an HTTPS certificate;</li>
+<li>Install Cronicle (without Docker, directly via a curl command);</li>
+<li>Edit the config file, following the Hong Kong server;</li>
+<li>Start Cronicle;</li>
+<li>Configure jobs on the page, such as process monitoring scripts;</li>
+</ol>
+<p>During deployment I found that Cronicle supports remote access via API, which is exactly the feature I had been hoping for. Deploying an agent on the machine to forward commands has security risks, and a custom configuration page would need extra maintenance, so Cronicle&rsquo;s API met my needs well.</p>
+<h3 id="deploying-n8n">Deploying n8n</h3>
+<p>With Cronicle&rsquo;s API, we have the basis for triggering sync updates from a GitHub push webhook. Next, we need a suitable service to receive webhook requests and call our API endpoints cleanly. At that point I thought of continuous integration (CI). I had tried services such as Jijianyun, but they usually charge per execution and are not cheap. After some searching, I found that <a href="https://n8n.io/" target="_blank" rel="noopener noreffer ">n8n</a> is recommended by many people. Its plugin ecosystem is solid, and it can integrate mainstream services conveniently.</p>
+<p>Deploying n8n is relatively simple:</p>
+<ol>
+<li>Apply for a domain and configure CNAME forwarding;</li>
+<li>Configure Nginx and apply for an HTTPS certificate;</li>
+<li>Deploy n8n with Docker;</li>
+</ol>
+<h3 id="syncing-git-repositories-with-n8n">Syncing git repositories with n8n</h3>
+<p>Configuring the pipeline took some time. I could not find a direct example to follow, so I had to explore step by step.</p>
+<p>Step 1: Add a <code>GitHub Trigger</code> node. After configuring the token, I only saw a <code>Test step</code> button. After clicking it, n8n can automatically configure GitHub&rsquo;s Webhook settings. n8n distinguishes test and production webhook URLs. Note that the production URL still needs to be configured manually on the GitHub page.</p>
+<p>Step 2: Add an <code>HTTP request</code> node to call Cronicle&rsquo;s API.</p>
+<p>A simple test showed the flow could run, but this pipeline did not parse the API response. So the third step is to add a <code>Code</code> node, check the error code, and throw an exception when it is not 0.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-javascript">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="nx">code</span><span class="o">=</span><span class="nx">$input</span><span class="p">.</span><span class="nx">item</span><span class="p">.</span><span class="nx">json</span><span class="p">.</span><span class="nx">code</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nx">code</span> <span class="o">!==</span> <span class="mi">0</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">throw</span> <span class="k">new</span> <span class="nb">Error</span><span class="p">(</span><span class="sb">`HTTP request failed with code </span><span class="si">${</span><span class="nx">code</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">return</span> <span class="nx">$input</span><span class="p">.</span><span class="nx">item</span><span class="p">;</span></span></span></code></pre></div></div>
+<p>The overall pipeline configuration contains only three kinds of nodes:</p>
+<p></p>
+<h3 id="syncing-the-blog">Syncing the blog</h3>
+<p>With the git repository sync experience, solving blog sync is actually fairly simple. One side note: n8n&rsquo;s notifications are not elegant. There is no place to configure success and failure messages uniformly. For now, each pipeline needs to be configured separately.</p>
+<p></p>
+<p>I will move more jobs onto n8n later. This is only a start.</p>]]></description></item></channel></rss>

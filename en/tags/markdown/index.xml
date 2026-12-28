@@ -1,0 +1,510 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Markdown - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/markdown/</link><description>Markdown - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Tue, 02 Nov 2021 19:58:28 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/markdown/" rel="self" type="application/rss+xml"/><item><title>Markdown Image Hosting in Practice: Typora + PicGo-core + Tencent Cloud COS</title><link>https://plutotree.me/en/2021/11/using-picgo-as-image-uploader-bed/</link><pubDate>Tue, 02 Nov 2021 19:58:28 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2021/11/using-picgo-as-image-uploader-bed/</guid><description><![CDATA[<h2 id="introduction">Introduction</h2>
+<p>Markdown has become the de facto standard for technical documentation, and Typora, as a Markdown editor, is recommended and liked by more and more people. We often need to insert images in Markdown, but Markdown is just a plain text file, so images can only exist as external links. These links can use local relative paths or network URLs. When using network URLs, we need a place to maintain and store the images. That is what we call an &ldquo;image host.&rdquo;</p>
+<p>I had never considered using an image host before. Images were maintained together with the Markdown files in Git. The main reasons were:</p>
+<ol>
+<li>Markdown files and images form a whole, which can be understood as a project, so the project content itself is inseparable;</li>
+<li>Access to images can follow the Markdown files, and a unified access authentication policy can be applied when needed;</li>
+<li>It is convenient to manage all images in an article, and unused images can be deleted directly;</li>
+</ol>
+<p>In practice, I ran into more and more inconveniences:</p>
+<ol>
+<li>GitHub is slow to access in mainland China. Text is not affected much, but downloading a large number of images takes a long time and hurts the experience;</li>
+<li>It is inconvenient to share Markdown files directly with others. You need to export PDF or package them for sharing;</li>
+<li>In a GitHub repository, a large number of images also slows down Git repository export;</li>
+<li>When storing images locally, image paths differ across scenarios, which makes unified management inconvenient;</li>
+<li>Dynamic image scaling is not convenient;</li>
+</ol>
+<p>After weighing the trade-offs, I decided to embrace an &ldquo;image host.&rdquo; Typora natively supports image upload tools such as iPic, uPic, and PicGo. I chose PicGo, which was developed by a Chinese developer. Also, because I have been using Tencent Cloud servers, I naturally chose Tencent Cloud COS as the cloud storage for the image host.</p>
+<h2 id="tencent-cloud">Tencent Cloud</h2>
+<h3 id="object-storage">Object Storage</h3>
+<ol>
+<li>
+<p>Create a bucket in the <a href="https://console.cloud.tencent.com/cos5/bucket" target="_blank" rel="noopener noreffer ">Object Storage console</a>. Choose the region, enter the bucket name, and set access permission to &ldquo;Public Read, Private Write&rdquo;</p>
+<p></p>
+</li>
+<li>
+<p>Click the bucket name to enter the management page. Under &ldquo;Domain and Transfer Management&rdquo; on the left, enable the default CDN acceleration domain. Here you need to understand the concepts of CDN and origin</p>
+<p></p>
+</li>
+<li>
+<p>Go back to the file list page. You can run an upload test on the page. Click &ldquo;Details&rdquo; to view the specific file information. Each object has two access URLs: one is the origin domain, and the other is the acceleration domain. We generally choose the acceleration domain.</p>
+<p></p>
+</li>
+</ol>
+<h3 id="cloud-infinite">Cloud Infinite</h3>
+<p>Another important benefit of using an image host is dynamic image processing, from simple operations such as scaling and cropping to more complex ones such as Gaussian blur and watermarks. This requires Tencent&rsquo;s <a href="https://console.cloud.tencent.com/ci" target="_blank" rel="noopener noreffer ">Cloud Infinite</a>. In Cloud Infinite bucket management, just choose to bind the bucket.</p>
+<p></p>
+<p>Click the bucket name to enter the management page. You will find that there is also domain management here. Online image processing is supported only when accessing through this domain. This domain itself also supports CDN acceleration. We will use this domain uniformly for user access.</p>
+<p></p>
+<h3 id="access-authorization">Access Authorization</h3>
+<p>Create a new user in <a href="https://console.cloud.tencent.com/cam/user/userType" target="_blank" rel="noopener noreffer ">Access Management in the Tencent Cloud console</a>. You can use &ldquo;Quick Create&rdquo; directly. Change the access method to &ldquo;Programmatic Access,&rdquo; clear the user permissions, and clear the accepted message types. Use a clear username, such as <code>picgo-upload</code>. After creation succeeds, you can see the sub-account ID, as well as the SecretId and SecretKey. Record this information, as we will need it later.</p>
+<p></p>
+<p>Go back to the <a href="https://console.cloud.tencent.com/cos5/bucket" target="_blank" rel="noopener noreffer ">Object Storage console</a>, choose &ldquo;Authorization Management,&rdquo; select the bucket, and then modify &ldquo;User Permissions&rdquo; to add permissions for the sub-account. You can check data read and data write.</p>
+<p></p>
+<p>That completes the work on Tencent Cloud. One thing I have not discussed is cost. It is still worth understanding, but this article skips it.</p>
+<h2 id="picgo">PicGo</h2>
+<p><a href="https://github.com/Molunerfinn/PicGo" target="_blank" rel="noopener noreffer ">PicGo</a> is an open-source, cross-platform image upload tool that can conveniently upload to various image hosts and cloud storage servers. You can use the GUI application, or you can use its core command-line component, <a href="https://picgo.github.io/PicGo-Core-Doc/" target="_blank" rel="noopener noreffer ">PicGo-Core</a>. I recommend using PicGo-Core directly. Combined with <a href="https://github.com/PicGo/Awesome-PicGo" target="_blank" rel="noopener noreffer ">plugin capabilities</a>, it is enough for our needs.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># If npm is not installed, install it first</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># brew install node</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># Install picgo</span>
+</span></span><span class="line"><span class="cl">npm install picgo -g
+</span></span><span class="line"><span class="cl"><span class="c1"># Install picgo plugins</span>
+</span></span><span class="line"><span class="cl">picgo install autocopy
+</span></span><span class="line"><span class="cl">picgo install rename-file</span></span></code></pre></div></div>
+<p>After installing PicGo and the plugins, you need to configure them. There are also two ways to do this. One is <a href="https://picgo.github.io/PicGo-Core-Doc/zh/guide/config.html#%E8%87%AA%E5%8A%A8%E7%94%9F%E6%88%90" target="_blank" rel="noopener noreffer ">interactive command-line input</a>, and the other, which is recommended, is to edit the configuration file directly. On Windows the configuration file is at <code>%HOMEPATH%\.picgo\config.json</code>. On Mac it is at <code>~/.picgo/config.json</code>.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picBed&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;current&#34;</span><span class="p">:</span> <span class="s2">&#34;tcyun&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;tcyun&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;secretId&#34;</span><span class="p">:</span> <span class="s2">&#34;SecretId of the sub-account&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;secretKey&#34;</span><span class="p">:</span> <span class="s2">&#34;SecretKey of the sub-account&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;bucket&#34;</span><span class="p">:</span> <span class="s2">&#34;Bucket name&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;appId&#34;</span><span class="p">:</span> <span class="s2">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;area&#34;</span><span class="p">:</span> <span class="s2">&#34;COS region, similar to ap-shanghai&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;path&#34;</span><span class="p">:</span> <span class="s2">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;customUrl&#34;</span><span class="p">:</span> <span class="s2">&#34;Cloud Infinite URL&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;version&#34;</span><span class="p">:</span> <span class="s2">&#34;v5&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;uploader&#34;</span><span class="p">:</span> <span class="s2">&#34;tcyun&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;transformer&#34;</span><span class="p">:</span> <span class="s2">&#34;path&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picgoPlugins&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;picgo-plugin-rename-file&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;picgo-plugin-autocopy&#34;</span><span class="p">:</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picgo-plugin-rename-file&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;format&#34;</span><span class="p">:</span> <span class="s2">&#34;pic/{y}/{m}/{d}/{rand:6}&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<p>Edit the fields according to the comments above. For the specific parameters of the rename plugin, see <a href="https://github.com/liuwave/picgo-plugin-rename-file" target="_blank" rel="noopener noreffer ">here</a>. After configuration, you can run <code>picgo upload xxx.png</code> to verify that image upload and plugin configuration are working. Here <code>xxx.png</code> can be a local file or a network URL. If the upload succeeds, you will see the full URL, and the URL will also be written to the clipboard. You can open it in a browser to verify.</p>
+<p></p>
+<p>For example, this URL <a href="https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png" target="_blank" rel="noopener noreffer ">https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png</a> follows the link rule configured by the rename-file plugin.</p>
+<h2 id="typora">Typora</h2>
+<p>Open Preferences, check the options as needed, and then click &ldquo;Validate Image Upload Options&rdquo; to confirm that upload works.</p>
+<p></p>
+<p>Note that the <code>PicGo-Core</code> option is not available on macOS. You need to choose <code>Custom Command</code> and enter the command manually. You also need to enter the full path of the command (I only realized this after trying three times). The command I configured is as follows:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">/opt/homebrew/bin/node /opt/homebrew/bin/picgo upload</span></span></code></pre></div></div>
+<p></p>
+<p>That is it. You can now insert images into articles easily. During use, you will notice that converting a local image to a network image takes some time, and the local URL is replaced only after the upload succeeds. If you accidentally modify or delete the related content in the meantime, the later URL replacement will fail. Fortunately, we used the autocopy plugin, so the correct URL is already on the clipboard. Just press Ctrl+V.</p>
+<h2 id="batch-upload-local-images-from-historical-articles">Batch Upload Local Images from Historical Articles</h2>
+<p>I do not want old articles to keep using local images while only new articles use network images. This kind of batch work should of course be left to a program. Node might be the more ideal approach, because PicGo can be called directly as an API. But I only thought of that after I had already written the script in Python. Without further ado, here is the code. Just save and run it:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-python">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">os</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">re</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">pyperclip</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">Upload</span><span class="p">(</span><span class="n">img</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="c1"># Upload with picgo; the autocopy plugin must be installed</span>
+</span></span><span class="line"><span class="cl">    <span class="n">pyperclip</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="s2">&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ret</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">system</span><span class="p">(</span><span class="s1">&#39;picgo upload ./</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="n">ret</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] upload failed&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">img</span>
+</span></span><span class="line"><span class="cl">    <span class="n">new_img</span> <span class="o">=</span> <span class="n">pyperclip</span><span class="o">.</span><span class="n">paste</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="ow">not</span> <span class="n">new_img</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] seems to have failed to upload&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">img</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] uploaded successfully -&gt;[</span><span class="si">{}</span><span class="s1">]&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">new_img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">new_img</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">Process</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="n">content</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;process file:</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="n">inf</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">inf</span><span class="o">.</span><span class="n">readlines</span><span class="p">():</span>
+</span></span><span class="line"><span class="cl">        <span class="n">result</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="s1">&#39;!\[([^]]*)\]\(([^)]*)\)&#39;</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">update</span> <span class="o">=</span> <span class="kc">False</span>
+</span></span><span class="line"><span class="cl">        <span class="n">new_line</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">last_pos</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">img</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;http://&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">img</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;https://&#39;</span><span class="p">)):</span>
+</span></span><span class="line"><span class="cl">                <span class="n">update</span> <span class="o">=</span> <span class="kc">True</span>
+</span></span><span class="line"><span class="cl">                <span class="n">new_line</span> <span class="o">+=</span> <span class="n">line</span><span class="p">[</span><span class="n">last_pos</span> <span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="mi">2</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl">                <span class="n">last_pos</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">end</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="n">new_line</span> <span class="o">+=</span> <span class="n">Upload</span><span class="p">(</span><span class="n">img</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">new_line</span> <span class="o">+=</span> <span class="n">line</span><span class="p">[</span><span class="n">last_pos</span><span class="p">:]</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="n">update</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">content</span> <span class="o">+=</span> <span class="n">new_line</span>
+</span></span><span class="line"><span class="cl">        <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">content</span> <span class="o">+=</span> <span class="n">line</span>
+</span></span><span class="line"><span class="cl">    <span class="n">inf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">dirs</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="s1">&#39;./_posts/&#39;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="n">file</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&#34;.md&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">file</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&#34;.markdown&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">                <span class="n">Process</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span></span></span></code></pre></div></div>
+]]></description></item><item><title>A Detailed Guide to Markdown Syntax</title><link>https://plutotree.me/en/2019/01/markdown-intro/</link><pubDate>Tue, 29 Jan 2019 12:03:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2019/01/markdown-intro/</guid><description><![CDATA[<h2 id="introduction-to-markdown">Introduction to Markdown</h2>
+<p><strong>Markdown</strong> is a lightweight markup language designed to edit documents in a plain-text format that is easy to read and write, and that can be converted into formatted documents.</p>
+<p>Markdown was created by John Gruber in 2004. CommonMark, released in 2014, was the first rigorous specification. In 2017, GitHub published the official specification for GitHub Flavored Markdown (GFM), which is based on CommonMark.</p>
+<p>Although the basic Markdown syntax is simple and intuitive, different parsers still differ somewhat in implementation, especially in their support for extended Markdown syntax.</p>
+<ul>
+<li><a href="https://github.github.com/gfm/" target="_blank" rel="noopener noreffer ">GFM</a>: currently the most popular Markdown extension specification;</li>
+<li><a href="https://typora.io/" target="_blank" rel="noopener noreffer ">Typora</a>: in my view the best Markdown editor and viewer, supporting <code>windows</code> and <code>mac</code>. On top of GFM, it also supports many additional extension syntaxes;</li>
+<li><a href="https://kramdown.gettalong.org/index.html" target="_blank" rel="noopener noreffer ">kramdown</a>: the default Markdown parser for <code>jekyll</code>, and now also the default Markdown parser for GitHub Pages;</li>
+<li><a href="https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint" target="_blank" rel="noopener noreffer ">markdownlint</a>: a Markdown lint plugin for VSCode that can check whether the syntax is well-formed;</li>
+<li><a href="https://marketplace.visualstudio.com/items?itemName=shd101wyy.markdown-preview-enhanced" target="_blank" rel="noopener noreffer ">Markdown Preview Enhanced</a>: a Markdown preview plugin for VSCode. Nearly 7 million downloads speak to its popularity;</li>
+</ul>
+<p>This article focuses on GFM and Typora to introduce the basic and extended Markdown syntax, how different parsers support each syntax, and also includes some notes on the <a href="https://github.com/DavidAnson/markdownlint" target="_blank" rel="noopener noreffer ">markdownlint</a> rules.</p>
+<h2 id="basic-syntax">Basic Syntax</h2>
+<h3 id="headings">Headings</h3>
+<p>Use <code>#</code> to specify a heading. One to six <code>#</code> characters correspond to heading levels 1 through 6. As the name suggests, fewer <code>#</code> characters mean a higher heading level. According to the syntax rules, it is recommended to leave a space between <code>#</code> and the heading text, and to leave a blank line before and after the heading line.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="gh"># Heading 1
+</span></span></span><span class="line"><span class="cl"><span class="gh"></span>
+</span></span><span class="line"><span class="cl"><span class="gu">## Heading 2
+</span></span></span><span class="line"><span class="cl"><span class="gu"></span>
+</span></span><span class="line"><span class="cl"><span class="gu">### Heading 3
+</span></span></span><span class="line"><span class="cl"><span class="gu"></span>
+</span></span><span class="line"><span class="cl">###### Heading 6</span></span></code></pre></div></div>
+<p>When generating <code>html</code>, these map to <code>&lt;h1&gt;</code>, <code>&lt;h2&gt;</code>, <code>&lt;h3&gt;</code>, and <code>&lt;h6&gt;</code></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-html">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-html" data-lang="html"><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Heading 1<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">h2</span><span class="p">&gt;</span>Heading 2<span class="p">&lt;/</span><span class="nt">h2</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">h3</span><span class="p">&gt;</span>Heading 3<span class="p">&lt;/</span><span class="nt">h3</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">h6</span><span class="p">&gt;</span>Heading 6<span class="p">&lt;/</span><span class="nt">h6</span><span class="p">&gt;</span></span></span></code></pre></div></div>
+<h3 id="paragraphs">Paragraphs</h3>
+<p>Plain text can be typed directly, but line breaks in the text do not take effect. Even if you can see a line break in the editor, it still does not take effect when exported to HTML. To create a line break, add two spaces at the end of the line. Using the HTML tag <code>&lt;br/&gt;</code> can also create a line break, but that is no longer Markdown syntax.</p>
+<p>A blank line in between creates a new paragraph. A line break maps to HTML <code>&lt;br/&gt;</code>, and a paragraph maps to HTML <code>&lt;p&gt; &lt;/p&gt;</code>.</p>
+<p>For the following Markdown text:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl">This is the first line of the first paragraph (two spaces at the end)  
+</span></span><span class="line"><span class="cl">This is the second line
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">This is the first line of the second paragraph (no spaces at the end)
+</span></span><span class="line"><span class="cl">This is still the first line of the second paragraph</span></span></code></pre></div></div>
+<p>The HTML generated by Typora is as follows:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-html">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-html" data-lang="html"><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl">   <span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span>This is the first line of the first paragraph (two spaces at the end)<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl">   <span class="p">&lt;</span><span class="nt">br</span><span class="p">/&gt;</span>
+</span></span><span class="line"><span class="cl">   <span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span>This is the second line<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;</span><span class="nt">p</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl">   <span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span>This is the first line of the second paragraph (no spaces at the end)<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl">   <span class="p">&lt;</span><span class="nt">span</span><span class="p">&gt;</span>This is still the first line of the second paragraph<span class="p">&lt;/</span><span class="nt">span</span><span class="p">&gt;</span>
+</span></span><span class="line"><span class="cl"><span class="p">&lt;/</span><span class="nt">p</span><span class="p">&gt;</span></span></span></code></pre></div></div>
+<p>A single space at the start or end of a line is commonly ignored during rendering. Multiple blank lines between paragraphs also have no meaning; one blank line is enough.</p>
+<h3 id="font-styles">Font Styles</h3>
+<table>
+  <thead>
+      <tr>
+          <th>Font style</th>
+          <th>Syntax</th>
+          <th>Example</th>
+          <th>html</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Bold</td>
+          <td><code>** **</code> or <code>__ __</code></td>
+          <td><strong>This is bold</strong></td>
+          <td><code>&lt;strong&gt;&lt;/strong&gt;</code></td>
+      </tr>
+      <tr>
+          <td>Italic</td>
+          <td><code>* *</code> or <code>_ _</code></td>
+          <td><em>This is italic</em></td>
+          <td><code>&lt;em&gt;&lt;/em&gt;</code></td>
+      </tr>
+      <tr>
+          <td>Bold and Italic</td>
+          <td><code>*** ***</code> or <code>___ ___</code></td>
+          <td><strong><em>This is bold italic</em></strong></td>
+          <td><code>&lt;strong&gt;&lt;em&gt;&lt;/em&gt;&lt;/strong&gt;</code></td>
+      </tr>
+      <tr>
+          <td>Strikethrough</td>
+          <td><code>~~ ~~</code></td>
+          <td><del>This is strikethrough</del></td>
+          <td><code>&lt;del&gt;&lt;/del&gt;</code></td>
+      </tr>
+  </tbody>
+</table>
+<p>Strikethrough is not part of the standard Markdown specification, but most parsers support it. Whether to use * or _ is a matter of personal preference; more people use *.</p>
+<h3 id="blockquotes">Blockquotes</h3>
+<p>Use <code>&gt;</code> to create a blockquote, which maps to HTML <code>&lt;blockquote&gt;&lt;/blockquote&gt;</code>. If the quote needs multiple paragraphs, insert a line that contains only <code>&gt;</code> in between. If there is a blank line in between, most parsers treat it as 2 quote blocks, while some treat it as 1 quote block. In practice, it is best to avoid blank lines in the middle.</p>
+<p>Li Bai once wrote</p>
+<blockquote>
+<p>Do you not see the waters of the Yellow River coming down from heaven, rushing to the sea and never returning? Do you not see the sorrow of white hair in the bright mirror of the high hall, black as silk at dawn and snow-white by dusk?</p>
+<p>When life is at its peak, one must enjoy it to the fullest; never let the golden cup sit empty facing the moon. Heaven has given me talents that must be put to use; a thousand gold pieces spent will come back again.</p></blockquote>
+<h3 id="lists">Lists</h3>
+<p>Use <code>*</code>, <code>-</code>, or <code>+</code> to create an unordered list, and a number followed by <code>.</code> to create an ordered list. The numbers in an ordered list do not have to be sequential, but they do need to start from 1, or they can all be 1.</p>
+<p>Unordered list:</p>
+<ul>
+<li>Java</li>
+<li>C/C++</li>
+<li>Python</li>
+</ul>
+<p>Ordered list:</p>
+<ol>
+<li>Java</li>
+<li>C/C++</li>
+<li>Python</li>
+<li>Go</li>
+<li>PHP</li>
+</ol>
+<p>An unordered list produces HTML like <code>&lt;ul&gt;&lt;li&gt;&lt;/li&gt;&lt;li&gt;&lt;/li&gt;&lt;/ul&gt;</code>, and an ordered list produces HTML like <code>&lt;ol&gt;&lt;li&gt;&lt;/li&gt;&lt;li&gt;&lt;/li&gt;&lt;/ol&gt;</code></p>
+<p>For nested lists, make sure the child list is aligned with the content of the parent list. For a second-level ordered list, indent 3 spaces (number + <code>.</code> + space). For a second-level unordered list, indent 2 spaces (<code>-</code> + space). When a list item contains paragraphs, blockquotes, code blocks, tables, and similar content, it is recommended to follow the same rules. In those cases, include a blank line before and after the second-level list or paragraph.</p>
+<p>Different Markdown parsers handle paragraphs inside lists inconsistently, so various writing styles exist, such as using 4 spaces before a paragraph, or adding 2 spaces at the end of the previous line (soft line break). It is recommended to keep the standard writing style so that it stays compatible with as many parsers as possible.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="k">1.</span> Java
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">   Java has topped the TIOBE programming language rankings for consecutive periods and has become the most popular programming language in the industry.
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">2.</span> C/C++
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">   <span class="k">-</span> C
+</span></span><span class="line"><span class="cl">   <span class="k">-</span> C++
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">3.</span> Python
+</span></span><span class="line"><span class="cl"><span class="k">4.</span> PHP
+</span></span><span class="line"><span class="cl"><span class="k">
+</span></span></span><span class="line"><span class="cl"><span class="k">   &gt; </span><span class="ge">Someone once said that PHP is the best language in the world
+</span></span></span><span class="line"><span class="cl"><span class="ge"></span>
+</span></span><span class="line"><span class="cl">   LAMP used to be the standard stack, but it is no longer as popular……</span></span></code></pre></div></div>
+<ol>
+<li>
+<p>Java</p>
+<p>Java has topped the TIOBE programming language rankings for consecutive periods and has become the most popular programming language in the industry.</p>
+</li>
+<li>
+<p>C/C++</p>
+<ul>
+<li>C</li>
+<li>C++</li>
+</ul>
+</li>
+<li>
+<p>Python</p>
+</li>
+<li>
+<p>PHP</p>
+<blockquote>
+<p>Someone once said that PHP is the best language in the world</p></blockquote>
+<p>LAMP used to be the standard stack, but it is no longer as popular……</p>
+</li>
+</ol>
+<h3 id="links">Links</h3>
+<p>The link syntax is <code>[display name](link address &quot;title&quot;)</code>, for example <a href="https://www.qq.com" target="_blank" rel="noopener noreffer ">Tencent</a>. The <code>&quot;title&quot;</code> can be omitted. The link address can be an absolute path or a relative path, or it can point to another file on the local machine or this website. Further, it can also point to another anchor (bookmark) in the current file, such as <a href="#blockquotes" rel="">Jump to the quote</a>.</p>
+<p>When the display name and the link address are the same, it looks a bit redundant, such as <code>[https://www.qq.com](https://www.qq.com)</code>. There is a more concise form: use <code>&lt;https://www.qq.com&gt;</code> directly to generate <a href="https://www.qq.com" target="_blank" rel="noopener noreffer ">https://www.qq.com</a>.</p>
+<p>If multiple places need to link to the same address, we can also use a reference style: <code>[display name][link name]</code>, and then define the actual address of the link name anywhere as <code>[link name]: link address</code>, for example <a href="https://www.qq.com" title="Tencent" target="_blank" rel="noopener noreffer ">Tencent</a>. This also has the benefit of making links easier to manage.</p>
+<h3 id="images">Images</h3>
+<p>The image syntax is similar to links, except that a <code>!</code> is added in front. The common form is <code>![display name](image address)</code>. If the image itself should also be a link, wrap it with a link address: <code>[![display name](image address)](link address)</code></p>
+<p><a href="https://www.qq.com" target="_blank" rel="noopener noreffer "></a></p>
+<h3 id="tables">Tables</h3>
+<p>Tables are not standard Markdown, but common parsers support them. The syntax is as follows. In the complete form, a <code>|</code> is added before the first column and after the last column. A separator line is required between the header and the content. It is recommended to keep the number of separators consistent with the number of columns. Some parsers also support the simplest form <code>---|---</code> (regardless of the number of columns), but many parsers do not. Here, <code>:</code> can be used to specify the alignment of the table: left, right, or center.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-html">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-html" data-lang="html"><span class="line"><span class="cl">Header1|Header2|Header3 :---|:---:|---: Content|Content|Content Content|Content|Content</span></span></code></pre></div></div>
+<table>
+  <thead>
+      <tr>
+          <th style="text-align: left">Country</th>
+          <th style="text-align: center">Area</th>
+          <th style="text-align: right">Population</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td style="text-align: left">China</td>
+          <td style="text-align: center">9.6 million km²</td>
+          <td style="text-align: right">1.4 billion</td>
+      </tr>
+      <tr>
+          <td style="text-align: left">United States</td>
+          <td style="text-align: center">9.36 million km²</td>
+          <td style="text-align: right">300 million</td>
+      </tr>
+      <tr>
+          <td style="text-align: left">Russia</td>
+          <td style="text-align: center">17.09 million km²</td>
+          <td style="text-align: right">140 million</td>
+      </tr>
+  </tbody>
+</table>
+<h3 id="horizontal-rules">Horizontal Rules</h3>
+<p>Use <code>---</code> or <code>***</code> as a horizontal rule</p>
+<hr>
+<h3 id="escape-characters">Escape Characters</h3>
+<p>Because some symbols have special meanings in Markdown, if we actually want to type <code>*abc*</code> and do not want italic abc, we can use <code>\</code> as an escape character and type <code>\*abc\*</code>, which produces *abc*.</p>
+<h2 id="extended-syntax">Extended Syntax</h2>
+<h3 id="code">Code</h3>
+<p>Inline code uses ` as the start and end delimiter, such as <code>printf</code>. Code blocks use ``` on a separate line as the start and end.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-cpp">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-cpp" data-lang="cpp"><span class="line"><span class="cl"><span class="kt">int</span> <span class="nf">main</span><span class="p">(</span><span class="kt">int</span> <span class="n">argc</span><span class="p">,</span> <span class="kt">char</span> <span class="o">*</span><span class="n">argv</span><span class="p">[])</span>
+</span></span><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="n">cout</span> <span class="o">&lt;&lt;</span> <span class="s">&#34;hello world!&#34;</span> <span class="o">&lt;&lt;</span> <span class="n">endl</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="mi">0</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<h3 id="task-lists">Task Lists</h3>
+<p>Task lists are widely used on GitHub. The syntax is as follows. Use <code>x</code> to mark an item as completed. For incomplete items, a space must be included in the middle.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="k">- [x]</span> Bank deposit exceeds 10 million
+</span></span><span class="line"><span class="cl"><span class="k">- [ ]</span> Become the general manager
+</span></span><span class="line"><span class="cl">- [ ] Win a rich and beautiful partner</span></span></code></pre></div></div>
+<ul>
+<li><i class="far fa-check-square fa-fw" aria-hidden="true"></i> Bank deposit exceeds 10 million</li>
+<li><i class="far fa-square fa-fw" aria-hidden="true"></i> Become the general manager</li>
+<li><i class="far fa-square fa-fw" aria-hidden="true"></i> Win a rich and beautiful partner</li>
+</ul>
+<h3 id="math-formulas">Math Formulas</h3>
+<p>A math formula block uses <code>$$</code> on a separate line as the start and end, for example:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl">$$
+</span></span><span class="line"><span class="cl">f(x)=\sum^{\infty}_{n=0}\frac{f^{(n)}(a)}{n!}(x-a)^n
+</span></span><span class="line"><span class="cl">$$</span></span></code></pre></div></div>
+<p>$$
+f(x)=\sum^{\infty}_{n=0}\frac{f^{(n)}(a)}{n!}(x-a)^n
+$$</p>
+<p>For inline math formulas, use <code>$</code> directly as the start and end: $\delta=b^2-4ac$ (some parsers require <code>$$</code> as the start and end).</p>
+<h3 id="html-tags">HTML Tags</h3>
+<p>HTML tags can be used to implement features that Markdown does not support. Under normal circumstances, try to avoid using HTML tags.</p>
+<ol>
+<li>When a line break is needed inside a table, you can add a <code>&lt;br/&gt;</code> tag;</li>
+<li>When you need to specify a style, you can add a tag such as <code>&lt;span style=&quot;color:red&quot;&gt; &lt;/span&gt;</code>, for example: <span style="color:red">I am red</span>;</li>
+<li>To specify an underline, use <code>&lt;u&gt; &lt;/u&gt;</code>, for example: <u>I am underlined</u>;</li>
+</ol>
+<h3 id="non-standard-syntax">Non-standard Syntax</h3>
+<h3 id="table-of-contents">Table of Contents</h3>
+<p>Use <code>[TOC]</code> to generate an automatic table of contents. Typora supports this syntax; GFM does not.</p>
+<h3 id="sequence-diagrams">Sequence Diagrams</h3>
+<p>Rendered with <a href="https://bramp.github.io/js-sequence-diagrams/" target="_blank" rel="noopener noreffer ">js-sequence</a></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="s">```sequence
+</span></span></span><span class="line"><span class="cl"><span class="s"></span>Romeo-&gt;Juliet: Hello
+</span></span><span class="line"><span class="cl">Juliet--&gt;Romeo: I miss you
+</span></span><span class="line"><span class="cl">Romeo-&gt;&gt;Juliet: I miss you too
+</span></span><span class="line"><span class="cl"><span class="s">```</span></span></span></code></pre></div></div>
+
+<p></p>
+<p>GFM does not support sequence diagrams; Typora does.</p>
+<h3 id="flowcharts">Flowcharts</h3>
+<p>Rendered with <a href="http://flowchart.js.org/" target="_blank" rel="noopener noreffer ">flowchart.js</a></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="s">```flow
+</span></span></span><span class="line"><span class="cl"><span class="s"></span>st=&gt;start: Start
+</span></span><span class="line"><span class="cl">cond=&gt;condition: Has a house and a car
+</span></span><span class="line"><span class="cl">op1=&gt;operation: Win a rich and beautiful partner
+</span></span><span class="line"><span class="cl">op2=&gt;operation: Reach the peak of life
+</span></span><span class="line"><span class="cl">e=&gt;end: End
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">st-&gt;cond
+</span></span><span class="line"><span class="cl">cond(yes)-&gt;op1-&gt;op2-&gt;e
+</span></span><span class="line"><span class="cl">cond(no)-&gt;e
+</span></span><span class="line"><span class="cl"><span class="s">```</span></span></span></code></pre></div></div>
+
+<p></p>
+<p>GFM does not support flowcharts; Typora does.</p>
+<h3 id="mermaid-diagrams">Mermaid Diagrams</h3>
+<p><a href="https://mermaidjs.github.io/" target="_blank" rel="noopener noreffer "><code>mermaid</code></a> is more powerful than sequence diagrams and flowcharts. It supports sequence diagrams, flowcharts, UML diagrams, state diagrams, Gantt charts, and more. Typora supports it, but GFM does not. It is now fairly widely used. The official site provides a rich set of examples, and the <a href="https://mermaidjs.github.io/mermaid-live-editor/" target="_blank" rel="noopener noreffer ">Mermaid Live Editor</a> provides online editing and SVG export.</p>
+<p>Here is an example of drawing a sequence diagram with <code>mermaid</code>:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl"><span class="s">```mermaid
+</span></span></span><span class="line"><span class="cl"><span class="s"></span>sequenceDiagram
+</span></span><span class="line"><span class="cl">Romeo-&gt;&gt;Juliet: Hello
+</span></span><span class="line"><span class="cl">Juliet--&gt;&gt;Romeo: I miss you
+</span></span><span class="line"><span class="cl">Romeo-&gt;&gt;Juliet: I miss you too
+</span></span><span class="line"><span class="cl"><span class="s">```</span></span></span></code></pre></div></div>
+
+<p></p>
+<h3 id="footnotes-and-superscriptssubscripts">Footnotes and Superscripts/Subscripts</h3>
+<p>You can use the syntax <code>[^footnoteA]: This is footnote A</code> to create a footnote (this needs to be shown in code-block mode), and use <code>[^footnoteA]</code> at the place where you want to reference it<sup id="fnref:1"><a href="#fn:1" class="footnote-ref" role="doc-noteref">1</a></sup>. Typora supports this syntax; GFM does not.</p>
+<p>There is no consistent standard for superscripts and subscripts. In Typora, <code>^text^</code> represents a superscript and <code>~text~</code> represents a subscript, but this does not appear to be widely supported. It is recommended to avoid superscripts and subscripts in Markdown as much as possible. If compatibility matters, use HTML <code>&lt;sup&gt;text&lt;/sup&gt;</code> for superscripts and <code>&lt;sub&gt;text&lt;/sub&gt;</code> for subscripts.</p>
+<h3 id="yaml-front-matter">YAML Front Matter</h3>
+<p>Use <code>---</code> on a separate line at the start and end of the file header. The content in between is treated as metadata and does not generate visible content. This was originally a special format of <a href="https://jekyllrb.com/docs/front-matter/" target="_blank" rel="noopener noreffer ">jekyll</a>, and Typora now also supports this syntax (although it may not generate metadata in the HTML).</p>
+<h3 id="github-emoji">GitHub Emoji</h3>
+<p>Type text such as <code>:smile:</code>. Common ones can be typed directly; for the complete set, see the <a href="https://gist.github.com/rxaviers/7360908" target="_blank" rel="noopener noreffer ">list</a>. Typora and GitHub both support this; related VSCode plugins do not.</p>
+<ul>
+<li>People: &#x1f466;&#x1f467;&#x1f468;&#x1f469;&#x1f476;&#x1f475;&#x1f474;&#x1f478;&#x1f46e;&#x1f47c;&#x1f46b;&#x1f6b6;&#x1f3c3;&#x1f46f;</li>
+<li>Animals: &#x1f431;&#x1f436;&#x1f437;&#x1f438;&#x1f42e;&#x1f434;&#x1f40d;&#x1f426;&#x1f42d;&#x1f43a;&#x1f412;&#x1f42b;</li>
+<li>Faces: &#x1f604;&#x1f622;&#x1f615;&#x1f62d;&#x1f602;&#x1f637;&#x1f61f;&#x1f609;&#x263a;&#xfe0f;&#x1f601;&#x1f617;&#x1f62e;&#x1f60d;</li>
+</ul>
+<h2 id="references">References</h2>
+<ol>
+<li><a href="https://help.github.com/articles/basic-writing-and-formatting-syntax/" target="_blank" rel="noopener noreffer ">Writing on GitHub/Basic writing and formatting syntax</a></li>
+<li><a href="https://github.github.com/gfm/" target="_blank" rel="noopener noreffer ">GitHub Flavored Markdown Spec</a></li>
+<li><a href="https://www.markdownguide.org/" target="_blank" rel="noopener noreffer ">Markdown Guide</a></li>
+<li><a href="https://commonmark.org/help/" target="_blank" rel="noopener noreffer ">Markdown Tutorial</a></li>
+</ol>
+<div class="footnotes" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn:1">
+<p>This is footnote A&#160;<a href="#fnref:1" class="footnote-backref" role="doc-backlink">&#x21a9;&#xfe0e;</a></p>
+</li>
+</ol>
+</div>
+]]></description></item></channel></rss>

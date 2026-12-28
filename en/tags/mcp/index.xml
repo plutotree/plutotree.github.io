@@ -1,0 +1,248 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Mcp - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/mcp/</link><description>Mcp - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Fri, 18 Apr 2025 12:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/mcp/" rel="self" type="application/rss+xml"/><item><title>Practical Examples of MCP Applications</title><link>https://plutotree.me/en/2025/04/practical-examples-of-mcp-applications/</link><pubDate>Fri, 18 Apr 2025 12:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2025/04/practical-examples-of-mcp-applications/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/18/29ueFR.jpg" referrerpolicy="no-referrer">
+            </div><p>Large models are powerful, but they are not omnipotent. Since OpenAI introduced tool calling, the capability boundary of large models has been greatly expanded, but this is not a general solution. The emergence of MCP shows us a possibility of unifying and extending large model capabilities. Especially after OpenAI announced full support for MCP, this technology has gained widespread market recognition. This article aims to help you better understand what MCP can do by sharing a series of real-world cases.</p>
+<h2 id="getting-recent-weather-for-tourist-cities">Getting Recent Weather for Tourist Cities</h2>
+<h3 id="an-inefficient-traditional-approach">An Inefficient Traditional Approach</h3>
+<p>The traditional approach is not only time-consuming (usually taking more than 1 hour), but also has a high risk of human error:</p>
+<ol>
+<li>Collect the city list: Manually compile a list of tourist cities nationwide through Baidu search</li>
+<li>Collect weather data: Visit weather websites one by one and copy-paste meteorological data for each city</li>
+<li>Organize the results: Manually organize scattered data into a structured table or PPT</li>
+</ol>
+<p>Although developers can optimize step 2 by writing crawlers or calling APIs, for one-off needs, the time cost of developing and debugging code often outweighs the benefit.</p>
+<h3 id="an-initial-attempt-with-ai-tools">An Initial Attempt with AI Tools</h3>
+<p>When using large AI models such as Kimi, Doubao, and Yuanbao, it seems feasible to ask directly: <a href="https://yuanbao.tencent.com/bot/app/share/chat/ntQkP3iMLbBN" target="_blank" rel="noopener noreffer ">Compile the recent weather of major tourist cities nationwide and return it in table form</a>. However, without real-time weather data, the result is meaningless.</p>
+<h3 id="the-mcp-standardized-solution">The MCP Standardized Solution</h3>
+<p>If a large model can help us call APIs, the problem becomes easy to solve. However, API interfaces come in many forms; how can we unify API interface standards? MCP (Model Context Protocol) perfectly resolves the contradiction between API diversity and task complexity by unifying interface standards.</p>
+<p>Below, let&rsquo;s see how the large model&rsquo;s answer changes after integrating an MCP with weather query functionality:</p>
+<p>Question:
+Compile the recent weather of major tourist cities nationwide and return it in table form, with one city per row</p>
+<p>Response (data has been simplified):</p>
+<table>
+  <thead>
+      <tr>
+          <th>City</th>
+          <th>Date</th>
+          <th>Daytime Weather</th>
+          <th>Nighttime Weather</th>
+          <th>Daytime Temp</th>
+          <th>Nighttime Temp</th>
+          <th>Daytime Wind Direction</th>
+          <th>Nighttime Wind Direction</th>
+          <th>Daytime Wind</th>
+          <th>Nighttime Wind</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Beijing</td>
+          <td>2025-04-18</td>
+          <td>Moderate rain</td>
+          <td>Light rain</td>
+          <td>19℃</td>
+          <td>8℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Beijing</td>
+          <td>2025-04-19</td>
+          <td>Cloudy</td>
+          <td>Sunny</td>
+          <td>21℃</td>
+          <td>11℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shanghai</td>
+          <td>2025-04-18</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>31℃</td>
+          <td>18℃</td>
+          <td>Southeast</td>
+          <td>Southeast</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shanghai</td>
+          <td>2025-04-19</td>
+          <td>Light rain</td>
+          <td>Light rain</td>
+          <td>28℃</td>
+          <td>17℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Guangzhou</td>
+          <td>2025-04-18</td>
+          <td>Showers</td>
+          <td>Showers</td>
+          <td>28℃</td>
+          <td>22℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Guangzhou</td>
+          <td>2025-04-19</td>
+          <td>Showers</td>
+          <td>Cloudy</td>
+          <td>28℃</td>
+          <td>23℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shenzhen</td>
+          <td>2025-04-18</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>30℃</td>
+          <td>24℃</td>
+          <td>Southeast</td>
+          <td>Southeast</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shenzhen</td>
+          <td>2025-04-19</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>30℃</td>
+          <td>24℃</td>
+          <td>Southwest</td>
+          <td>Southwest</td>
+          <td>Force 4</td>
+          <td>Force 4</td>
+      </tr>
+  </tbody>
+</table>
+<p>Looking at the execution process, we can see that the large model automatically initiated multiple tool calls to query weather information.</p>
+<p></p>
+<p>Through Cherry-Studio, you can intuitively view the full capabilities of the Amap MCP service. Weather query is only one of many standardized APIs; more importantly, it provides route planning and navigation capabilities.</p>
+<p></p>
+<h2 id="mcp-transformation-practice-of-an-api-aggregation-platform">MCP Transformation Practice of an API Aggregation Platform</h2>
+<p>After the previous examples, with MCP we can automatically call various APIs, and its capabilities naturally depend on the APIs themselves. At this point, some existing API aggregation platforms can really shine. Below, using <a href="https://www.alapi.cn/" target="_blank" rel="noopener noreffer ">ALApi</a> as an example, let&rsquo;s walk through the overall flow.</p>
+<p>Common MCP services are mainly implemented with Node.js and Python, but in fact there is no language restriction; we just need to follow certain standards. This <a href="https://github.com/ALAPI-SDK/mcp-alapi-cn" target="_blank" rel="noopener noreffer ">MCP service</a> for ALApi is implemented in Go.</p>
+<ol>
+<li>
+<p>Account and permission application</p>
+<p>Register an <a href="https://www.alapi.cn/" target="_blank" rel="noopener noreffer ">ALApi</a> account, apply for a <a href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreffer ">token</a>, and apply for the required <a href="https://www.alapi.cn/explore" target="_blank" rel="noopener noreffer ">APIs</a>.</p>
+<p></p>
+</li>
+<li>
+<p>Service deployment</p>
+<p>Compile the MCP service. After a successful compile, <code>mcp-alapi-cn.exe</code> will be generated</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">git clone <span class="s2">&#34;https://github.com/ALAPI-SDK/mcp-alapi-cn.git&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">cd</span> mcp-alapi-cn
+</span></span><span class="line"><span class="cl">go build</span></span></code></pre></div></div>
+</li>
+<li>
+<p>System integration</p>
+<p>Configure the MCP service in Cherry-Studio. The name can be anything; for the command, fill in the full path of the previously compiled <code>mcp-alapi-cn.exe</code>, and configure the applied token as an environment variable.</p>
+<p></p>
+<p>If configuring in other clients such as Cline or Claude, you can paste the following JSON (you need to merge it with other MCP configs)</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;mcpServers&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;ALAPI&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;ALAPI&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;stdio&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;isActive&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;command&#34;</span><span class="p">:</span> <span class="s2">&#34;D:\\xxx\\mcp-alapi-cn.exe&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;args&#34;</span><span class="p">:</span> <span class="p">[],</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;env&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nt">&#34;ALAPI_TOKEN&#34;</span><span class="p">:</span> <span class="s2">&#34;YOUR_API_TOKEN&#34;</span>
+</span></span><span class="line"><span class="cl">      <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Enable MCP</p>
+<p>After configuration is complete, when accessing the large model in Cherry-Studio, just check the corresponding MCP service</p>
+<p></p>
+</li>
+</ol>
+<h3 id="application-scenarios">Application Scenarios</h3>
+<ol>
+<li>
+<p>Query oil prices: executed one tool (api/oil) query</p>
+<p></p>
+</li>
+<li>
+<p>Query exchange rates: executed four tool (api/exchange) queries</p>
+<p></p>
+</li>
+<li>
+<p>Query prices of gold and other precious metals:</p>
+<p></p>
+</li>
+</ol>
+<p>In this way, all API endpoints on ALApi can be converted into MCP services for large models to use.</p>
+<p></p>
+<h3 id="behind-the-scenes">Behind the Scenes</h3>
+<p>How is the entire flow implemented? Looking at the code, we can see that it first fetches the list of all APIs the user has permission to access (name, description, parameter list, etc.) through the <code>/api/user_apis</code> endpoint, then registers these APIs one by one. The core tool registration code is as follows:</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-golang">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-golang" data-lang="golang"><span class="line"><span class="cl"><span class="kd">func</span> <span class="p">(</span><span class="nx">s</span> <span class="o">*</span><span class="nx">Server</span><span class="p">)</span> <span class="nf">registerOpenAPITools</span><span class="p">(</span><span class="nx">doc</span> <span class="o">*</span><span class="nx">openapi3</span><span class="p">.</span><span class="nx">T</span><span class="p">)</span> <span class="kt">error</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">toolCount</span> <span class="o">:=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="nx">path</span><span class="p">,</span> <span class="nx">item</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">doc</span><span class="p">.</span><span class="nx">Paths</span><span class="p">.</span><span class="nf">Map</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="nx">item</span><span class="p">.</span><span class="nx">Post</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">tool</span> <span class="o">:=</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">NewTool</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithDescription</span><span class="p">(</span><span class="nx">item</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">Summary</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">schema</span> <span class="o">:=</span> <span class="nx">item</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">RequestBody</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Content</span><span class="p">[</span><span class="s">&#34;application/json&#34;</span><span class="p">].</span><span class="nx">Schema</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="nx">requiredParams</span> <span class="o">:=</span> <span class="nb">make</span><span class="p">(</span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">bool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="k">for</span> <span class="nx">_</span><span class="p">,</span> <span class="nx">required</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">schema</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Required</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">requiredParams</span><span class="p">[</span><span class="nx">required</span><span class="p">]</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl">            <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="k">for</span> <span class="nx">paramName</span><span class="p">,</span> <span class="nx">ref</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">schema</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Properties</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">description</span> <span class="o">:=</span> <span class="nx">ref</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Description</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">requiredParams</span><span class="p">[</span><span class="nx">paramName</span><span class="p">]</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                    <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithString</span><span class="p">(</span><span class="nx">paramName</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Description</span><span class="p">(</span><span class="nx">description</span><span class="p">),</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Required</span><span class="p">())(</span><span class="o">&amp;</span><span class="nx">tool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                    <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithString</span><span class="p">(</span><span class="nx">paramName</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Description</span><span class="p">(</span><span class="nx">description</span><span class="p">))(</span><span class="o">&amp;</span><span class="nx">tool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">            <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="nx">s</span><span class="p">.</span><span class="nx">mcpServer</span><span class="p">.</span><span class="nf">AddTool</span><span class="p">(</span><span class="nx">tool</span><span class="p">,</span> <span class="nx">s</span><span class="p">.</span><span class="nf">wrapHandler</span><span class="p">(</span><span class="nx">s</span><span class="p">.</span><span class="nx">handler</span><span class="p">.</span><span class="nx">Handle</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">toolCount</span><span class="o">++</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="nx">toolCount</span> <span class="o">==</span> <span class="mi">0</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="nx">fmt</span><span class="p">.</span><span class="nf">Errorf</span><span class="p">(</span><span class="s">&#34;no tools were registered from the OpenAPI spec&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="kc">nil</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<h2 id="summary">Summary</h2>
+<p>The greatest role of MCP is that it implements standardized API interfaces and establishes a unified interaction standard. More importantly, this specification has gained widespread market recognition.</p>]]></description></item></channel></rss>

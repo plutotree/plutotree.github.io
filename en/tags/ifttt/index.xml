@@ -1,0 +1,67 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ifttt - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/ifttt/</link><description>Ifttt - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Tue, 14 Feb 2023 18:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/ifttt/" rel="self" type="application/rss+xml"/><item><title>From Alerts to IFTTT</title><link>https://plutotree.me/en/2023/02/from-monitor-to-ifttt-intro/</link><pubDate>Tue, 14 Feb 2023 18:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2023/02/from-monitor-to-ifttt-intro/</guid><description><![CDATA[<h2 id="starting-from-tencent-cloud-alerts">Starting from Tencent Cloud Alerts</h2>
+<p>Since I changed the CVM traffic billing mode on Tencent Cloud from &ldquo;bill by bandwidth&rdquo; to &ldquo;bill by traffic,&rdquo; I have always worried that a sudden <code>DDOS</code> attack, or even a casually written script, could make my traffic costs surge in a short time. The current bandwidth cap is <code>10Mbps</code>. If I were attacked for 7 days, the total traffic would be about <code>10*86400*7/8=756000</code> MB (about 756 GB), and the actual cost would be that amount times the traffic unit price. What if I were attacked for 3 months without noticing? I do not have that much money in my account. Service would probably have been stopped already, and then I would have noticed.</p>
+<p>To keep losses from growing, we need a complete monitoring system and notification system. Fortunately, the monitoring system Tencent Cloud provides is fairly complete. Besides traditional email, SMS, and phone calls (paid), it also supports Enterprise WeChat, DingTalk, Feishu, and Slack (these are Tencent adapting to their protocols). It can also support WeChat Official Accounts (which can be seen as a special internal privilege of Tencent), as well as custom callback services.</p>
+<p></p>
+<p>By comparison, Synology&rsquo;s notification system is weaker. It supports email, SMS (third-party), Synology Manager push, and custom callback services. Some website monitoring can only rely on Pushover.</p>
+<p></p>
+<p>There may be various other alert notifications in the future. I wondered whether these could be managed in one place and extended fairly easily.</p>
+<p></p>
+<p>If we take one more step outward, it is not only alerts. It could also be various other events. Ha, that starts to feel a bit like IFTTT.</p>
+<p></p>
+<h2 id="the-current-state-of-ifttt">The Current State of IFTTT</h2>
+<p>With that in mind, I searched for the <a href="https://www.jianshu.com/p/a0239b1cd3ff" target="_blank" rel="noopener noreffer ">current state</a> of <code>IFTTT</code> in China, and the result was pretty bleak. Look at these names. They are all knockoffs, but how is it that none of them remain? Most of these articles are still from 2015. In recent years, almost no one even talks about <code>IFTTT</code>.</p>
+<ul>
+<li><a href="https://www.ruguoshi.com" target="_blank" rel="noopener noreffer ">If So (如果是)</a></li>
+<li><a href="https://www.ruguoyun.com" target="_blank" rel="noopener noreffer ">If Cloud (如果云)</a></li>
+<li><a href="https://www.ruguojiu.com" target="_blank" rel="noopener noreffer ">If Then (如果就)</a></li>
+<li><a href="https://www.jiarujiu.com" target="_blank" rel="noopener noreffer ">Suppose Then (假如就)</a></li>
+<li><a href="https://yidanjiu.com" target="_blank" rel="noopener noreffer ">Once Then (一旦就)</a></li>
+</ul>
+<p>At the same time, I also searched for the development of <code>IFTTT</code> overseas and found that <a href="https://www.integromat.com/" target="_blank" rel="noopener noreffer "><code>Integromat</code></a> has already come up with new tricks. Look at the flowchart below. After receiving an email, a row is inserted into a spreadsheet, then attachments are processed: images are posted to Facebook, and documents are packed and uploaded to Dropbox.</p>
+<p></p>
+<p>I have to say, this is really cool. Does it not look a bit like the pipeline logic popular in DevOps? But what I envy more is the open mindset of overseas software. Almost every major product can provide an open API, whether it is Google&rsquo;s Gmail and Google Docs, or Facebook, Twitter, Instagram, Dropbox, Evernote, Notion, and so on. Whether the product is more than ten years old or newly released in recent years, they all treat an open API as one of the important features.</p>
+<p>Looking back at China, Mobile QQ and WeChat brought OAuth into fashion (every product wants to be an entry point, ha). In recent years, with the rise of collaboration platforms such as DingTalk, Enterprise WeChat, and Feishu, the overall situation is much better than before. Although there is still a large gap compared with overseas products, we can still look forward to a few years from now, when internet products truly treat openness as a basic feature from the ground up (if a product does not offer openness, do not launch it, ha!).</p>
+<h2 id="trying-ifttt-with-jijyun">Trying IFTTT with Jijyun</h2>
+<p>Back to the current state of <code>IFTTT</code> in China. After searching around, I found that <a href="https://apps.jijyun.cn/" target="_blank" rel="noopener noreffer ">Jijyun</a> has inherited the <code>IFTTT</code> idea. Look at its interface. From &ldquo;choose a trigger action&rdquo; to &ldquo;execute this action&rdquo; is its most basic design.</p>
+<p></p>
+<p>And somewhat surprisingly, it supports quite a few apps, claiming 493 of them.</p>
+<p></p>
+<p>Of course, limited by the capabilities each app itself opens up, some features cannot be implemented. For example, Xiaohongshu can only support &ldquo;order&rdquo;-related trigger conditions, and cannot support conditions such as &ldquo;people I follow&rdquo; publishing posts.</p>
+<p></p>
+<p>But in actual testing, many apps produced various errors and could not be used, including Toutiao, Douyin, Caocao ride-hailing, and others. I had originally wanted to build a fun flow and try it out.</p>
+<p>Back to the original question: can we rely on Jijyun to implement a message management center? I first tried it with Tencent Cloud alert notifications, and the whole flow went fairly smoothly.</p>
+<ol>
+<li>
+<p>Use a webhook as the trigger condition:</p>
+<p></p>
+</li>
+<li>
+<p>After clicking Next, a webhook URL is generated. Fill that URL into the callback address of the Tencent Cloud alert</p>
+<p></p>
+<p></p>
+</li>
+<li>
+<p>After clicking Next, you can get sample data. At this point you can first configure an alert event on Tencent Cloud that is easy to trigger, such as CPU &gt; 1%. After it is triggered, you can see the sample data here, mainly to make it convenient to choose the corresponding fields later. There is no clearer description of the response format here, but at least standard JSON is supported.</p>
+<p></p>
+</li>
+<li>
+<p>Finally we can get to the second step, the action. I tried searching with push as the keyword and only found <code>pushplus</code>, so I will give it a try.</p>
+<p></p>
+</li>
+<li>
+<p>For the account, just follow the instructions. You need to follow the Official Account and then choose the related token information from the menu. If you need to use customer service messages, there must be a manual action, and it is only valid for 48 hours. Otherwise, template messages are used (with a total send limit; WeChat previously said they would be taken down, and then nothing came of it). Still, this is a unified solution for sending WeChat Official Account messages.</p>
+</li>
+<li>
+<p>Setting the message title and content is fairly foolproof. Just choose the corresponding fields as variables.</p>
+<p></p>
+</li>
+<li>
+<p>After saving, you can test the effect. I found that I could receive the message in the WeChat Official Account.</p>
+<p></p>
+</li>
+</ol>
+<p>Overall, after using it, it still does not feel professional enough. Variable settings are &ldquo;foolproof,&rdquo; but I did not see more advanced usage. For example, there should be an advanced variable selector, similar to an XPath selector for XML; different branch handling for fields in the response; or even support for simple script logic. At least it is quite far from what I imagined, and the interface design also does not feel very professional.</p>
+<p>Finally, I found that the free monthly call quota is only 500 (really a bit low), and the paid price seems fairly high. Of course, I will not become a paying user. Still, as perhaps the only IFTTT-like product in China, people who need it can still give it some support.</p>
+<p></p>
+<p>Later I will probably still use <code>IFTTT</code> for related processing, or building a separate system myself does not seem too hard either. We will see later!</p>
+]]></description></item></channel></rss>

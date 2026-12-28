@@ -1,0 +1,22 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Squirrel - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/squirrel/</link><description>Squirrel - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Thu, 13 Jun 2024 00:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/squirrel/" rel="self" type="application/rss+xml"/><item><title>Squirrel Candidate Layout After the Horizontal Option Change</title><link>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</link><pubDate>Thu, 13 Jun 2024 00:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</guid><description><![CDATA[<p>After a recent Squirrel upgrade, the candidate list became vertical. I had not changed any local settings, so the new version likely dropped compatibility with <code>style/horizontal</code>. The release notes confirmed that. This note records how the two layout options look in different combinations. In most cases, setting <code>candidate_list_layout: linear</code> is enough.</p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+]]></description></item></channel></rss>

@@ -1,0 +1,70 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Ssl - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/ssl/</link><description>Ssl - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Wed, 01 Feb 2023 12:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/ssl/" rel="self" type="application/rss+xml"/><item><title>Notes on a curl HTTPS Certificate Issue</title><link>https://plutotree.me/en/2023/02/fix-curl-certificate-problem/</link><pubDate>Wed, 01 Feb 2023 12:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2023/02/fix-curl-certificate-problem/</guid><description><![CDATA[<h2 id="problem-description">Problem Description</h2>
+<p>After a recent certificate renewal, I found that using the curl command on a Linux server produced <code>curl: (60) Peer's Certificate issuer is not recognized.</code></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="o">[</span>root@centos<span class="o">]</span><span class="c1"># curl &#34;https://www.plutotree.cn&#34;</span>
+</span></span><span class="line"><span class="cl">curl: <span class="o">(</span>60<span class="o">)</span> Peer<span class="s1">&#39;s Certificate issuer is not recognized.
+</span></span></span><span class="line"><span class="cl"><span class="s1">More details here: http://curl.haxx.se/docs/sslcerts.html
+</span></span></span><span class="line"><span class="cl"><span class="s1">
+</span></span></span><span class="line"><span class="cl"><span class="s1">curl performs SSL certificate verification by default, using a &#34;bundle&#34;
+</span></span></span><span class="line"><span class="cl"><span class="s1"> of Certificate Authority (CA) public keys (CA certs). If the default
+</span></span></span><span class="line"><span class="cl"><span class="s1"> bundle file isn&#39;</span>t adequate, you can specify an alternate file
+</span></span><span class="line"><span class="cl"> using the --cacert option.
+</span></span><span class="line"><span class="cl">If this HTTPS server uses a certificate signed by a CA represented in
+</span></span><span class="line"><span class="cl"> the bundle, the certificate verification probably failed due to a
+</span></span><span class="line"><span class="cl"> problem with the certificate <span class="o">(</span>it might be expired, or the name might
+</span></span><span class="line"><span class="cl"> not match the domain name in the URL<span class="o">)</span>.
+</span></span><span class="line"><span class="cl">If you<span class="s1">&#39;d like to turn off curl&#39;</span>s verification of the certificate, use
+</span></span><span class="line"><span class="cl"> the -k <span class="o">(</span>or --insecure<span class="o">)</span> option.</span></span></code></pre></div></div>
+<p>Adding the <code>--verbose</code> parameter gives more detailed information</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">* Initializing NSS with certpath: sql:/etc/pki/nssdb
+</span></span><span class="line"><span class="cl">*   CAfile: /etc/pki/tls/certs/ca-bundle.crt
+</span></span><span class="line"><span class="cl">  CApath: none
+</span></span><span class="line"><span class="cl">* Server certificate:
+</span></span><span class="line"><span class="cl">*       subject: <span class="nv">CN</span><span class="o">=</span>plutotree.cn
+</span></span><span class="line"><span class="cl">*       start date: Feb <span class="m">01</span> 09:09:40 <span class="m">2023</span> GMT
+</span></span><span class="line"><span class="cl">*       expire date: May <span class="m">02</span> 09:09:39 <span class="m">2023</span> GMT
+</span></span><span class="line"><span class="cl">*       common name: plutotree.cn
+</span></span><span class="line"><span class="cl">*       issuer: <span class="nv">CN</span><span class="o">=</span>R3,O<span class="o">=</span>Let<span class="s1">&#39;s Encrypt,C=US
+</span></span></span><span class="line"><span class="cl"><span class="s1">* NSS error -8179 (SEC_ERROR_UNKNOWN_ISSUER)
+</span></span></span><span class="line"><span class="cl"><span class="s1">* Peer&#39;</span>s Certificate issuer is not recognized.
+</span></span><span class="line"><span class="cl">* Closing connection <span class="m">0</span></span></span></code></pre></div></div>
+<p>Accessing the site in a browser worked normally, whether in Chrome or Safari.</p>
+<h2 id="diagnosis-and-fix">Diagnosis and Fix</h2>
+<h3 id="trying-to-update-root-certificates-did-not-help">Trying to Update Root Certificates Did Not Help</h3>
+<p>The first suspicion was a root certificate problem. After searching, the most common solution was to update the root certificates. On <code>centos</code>, run the following commands:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">yum install ca-certificates
+</span></span><span class="line"><span class="cl">update-ca-trust force-enable
+</span></span><span class="line"><span class="cl">update-ca-trust extract</span></span></code></pre></div></div>
+<h3 id="trying-to-update-the-certificate-manually">Trying to Update the Certificate Manually</h3>
+<p>Another idea was to add the website certificate manually, but that is ultimately not a good approach. I tried it briefly (and it still did not work) and then gave up (probably because some step was wrong).</p>
+<h3 id="switching-from-zerossl-back-to-lets-encrypt">Switching from ZeroSSL Back to Let&rsquo;s Encrypt</h3>
+<p>When I updated the certificate with <code>acme.sh</code> this time, there was a prompt that the default service had switched to ZeroSSL. I suspected that a certificate issued by ZeroSSL might not be recognized correctly, so I switched back to Let&rsquo;s Encrypt. The result, of course, was still no change.</p>
+<h3 id="finding-an-important-note">Finding an Important Note</h3>
+<p>In acme.sh I found an important note:</p>
+<blockquote>
+<p>Nginx&rsquo;s <code>ssl_certificate</code> configuration should use <code>/etc/nginx/ssl/fullchain.cer</code>, not <code>/etc/nginx/ssl/&lt;domain&gt;.cer</code>; otherwise the <code>SSL Labs</code> test will report a <code>Chain issues Incomplete</code> error.</p></blockquote>
+<p>I immediately tried copying the file manually and modifying the Nginx configuration, and the problem was solved at once.</p>
+<p>The previous certificate installation command did not specify <code>--fullchain-file</code> at all. It only specified <code>--key-file</code> and <code>--cert-file</code>. Under Nginx, <code>--cert-file</code> is not needed, while <code>--fullchain-file</code> is required. I misread this point when I looked at the documentation earlier, and that caused the trouble.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">acme.sh --install-cert -d plutotree.cn --cert-file /etc/nginx/conf.d/plutotree.cn.cer  --key-file /etc/nginx/conf.d/plutotree.cn.key --fullchain-file /etc/nginx/conf.d/fullchain.cer --reloadcmd <span class="s2">&#34;systemctl force-reload nginx&#34;</span></span></span></code></pre></div></div>
+<h2 id="lessons-learned">Lessons Learned</h2>
+<p>Search engines are not all-powerful. Read the documentation more carefully first!</p>
+]]></description></item></channel></rss>

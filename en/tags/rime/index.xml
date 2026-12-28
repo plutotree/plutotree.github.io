@@ -1,0 +1,299 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Rime - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/rime/</link><description>Rime - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Tue, 02 Jul 2024 00:31:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/rime/" rel="self" type="application/rss+xml"/><item><title>Continuing with Rime: Hamster Input Method on iOS and Multi-Device Data Sync</title><link>https://plutotree.me/en/2024/07/introduction-to-hamster-and-multi-device-data-synchronization/</link><pubDate>Tue, 02 Jul 2024 00:31:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/07/introduction-to-hamster-and-multi-device-data-synchronization/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/08/5fef0a.jpg" referrerpolicy="no-referrer">
+            </div><h2 id="first-look-at-hamster-input-method">First look at Hamster Input Method</h2>
+<p>I have been using the Rime input method on Windows and Mac for a while, but <a href="https://apps.apple.com/cn/app/id1142623977" target="_blank" rel="noopener noreffer ">iRime</a> on the phone was incomplete and updated infrequently. iOS turns off network permission, which is a safeguard for input-method privacy. Until I recently came across <a href="https://apps.apple.com/cn/app/id6446617683" target="_blank" rel="noopener noreffer ">Hamster Input Method</a>, I found the features already quite complete. It not only includes excellent input schemes such as Rime Ice, but also provides a complete solution for data sync and dictionary updates. This pushed me to finish the last piece of unifying RIME across platforms.</p>
+<h2 id="getting-started-with-hamster-input-method">Getting started with Hamster Input Method</h2>
+<p>For users who do not want to dig into configuration details, Hamster Input Method is quite beginner-friendly. I chose to keep the 26-key layout so I could migrate my computer configuration seamlessly and avoid relearning a 9-key layout. Having gotten used to T9 input since the Nokia era, I could type quickly with one-handed touch typing, but now it is time to change. Hamster Input Method&rsquo;s swipe settings — up, down, left, and right — greatly expand what a single key can input, making shortcut input extremely convenient. We can easily add numbers and a large set of punctuation marks on a 26-key letter keyboard. Shortcut input (phone numbers, email addresses, license plates, and so on) is really convenient. Compared with the v-mode I used on the computer before, this swipe is just one flick and done. In addition, we can add many system commands such as copy, paste, and cut, as well as switching input schemes.</p>
+<p></p>
+<p>For keyboard configuration, the official docs still need work. Be sure to distinguish characters and symbols; only symbols support Rime processing. Also make sure the &ldquo;Process with Rime&rdquo; option is checked.</p>
+<p></p>
+<p>Aside from keyboard configuration, the other settings are exactly the same as on the PC and can basically reuse the PC configuration. After packing the PC configuration and sending it to the phone, importing it into Hamster Input Method is enough for it to take effect.</p>
+<h2 id="missing-wubi-input">Missing Wubi input</h2>
+<p>I saw quite a few people in groups still fond of Wubi 86, and I remembered that I was among the earliest generation of Wubi users, until pinyin input methods improved their association features, especially after online suggestion words were introduced. On typing speed for common phrases, Wubi was already at a disadvantage, and I gradually switched to Sogou Pinyin.</p>
+<p>Thinking about it, I have not used Wubi for 8 years, which seems a bit of a pity. I started tinkering with Wubi input again, first using Wubi as a reverse lookup. I first wanted to find a Simplified Chinese Wubi single-character code table. Someone recommended <a href="https://github.com/aardio/wubi-lex" target="_blank" rel="noopener noreffer ">WubiLex</a>, which is quite useful and comes with a large Wubi dictionary. I started with Microsoft Wubi&rsquo;s single characters, then found many characters were not supported, such as 羴. Since it was going to be a reverse-lookup dictionary, the dictionary had to be complete. Later I used WubiLex&rsquo;s built-in Wubi single-character table, which looks fairly complete. Now Wubi can be used to reverse-lookup characters I do not recognize, and I can also switch over and type with it when I miss it. I thought Wubi typing was carved into my bones, but I have actually forgotten the rule for the last stroke a bit. Time really does make people forget.</p>
+<h2 id="talking-about-shuangpin-again">Talking about Shuangpin again</h2>
+<p>While researching Wubi, I also looked at other shape-based input methods. The one many people currently recommend is Flypy (Xiaohe Yin-Xing), but I am no longer very interested in new shape-based input. During the process I saw someone say, &ldquo;Shuangpin is the input method with the highest return on investment. A few hours is enough to get familiar, a few days is enough to catch up to your original pinyin speed, and it benefits you for a lifetime.&rdquo; In theory, Shuangpin can significantly reduce keystrokes and input error rates. Should I spend time learning Shuangpin? I recommend this article: <a href="https://sspai.com/post/42667" target="_blank" rel="noopener noreffer ">Making Shuangpin no longer an input method only for a few people</a>.</p>
+<p>There are many Shuangpin schemes. The main difference is whether they use the <code>;</code> key. Sogou and Microsoft Shuangpin use <code>;</code> to input <code>ing</code>, while Ziranma and Xiaohe do not use <code>;</code>. I prefer the latter. Xiaohe made some improvements on top of Ziranma, even though many of those improvements involve the author&rsquo;s own factors. I spent about ten minutes on typing practice and found I remembered nothing, but I downloaded a key-layout image and put it on the desktop, and I will still try later. I also recommend this <a href="https://api.ihint.me/shuang/" target="_blank" rel="noopener noreffer ">online Shuangpin practice</a> site, which provides online practice for various Shuangpin schemes, plus a mini program.</p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/182267.webp" title="image-20240702224244991" >
+        
+    </a><figcaption class="image-caption">Online Shuangpin practice</figcaption>
+    </figure></p>
+<p>I also found a <a href="https://macroxue.github.io/shuangpin/eval.html" target="_blank" rel="noopener noreffer ">Shuangpin scheme evaluation</a> tool. It estimates typing time based on the fingers, positions, and process of keystrokes, scores the scheme, and provides optimization suggestions. In theory, we could design the most efficient Shuangpin input method from the data. <figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/ac2f2a.webp" title="image-20240702225206097" >
+        
+    </a><figcaption class="image-caption">Shuangpin scheme evaluation tool</figcaption>
+    </figure></p>
+<p>After comparing different Shuangpin schemes, I found that the differences among mainstream schemes are not large, from 114.9 to 123.6, less than 10%. Looking at the data simply, compared with full pinyin there is probably about a 20%–30% speed gain. But &ldquo;Flying Cat&rdquo; and &ldquo;Shuffled optimization&rdquo; are far ahead in score. Why is that?</p>
+<table>
+  <thead>
+      <tr>
+          <th>Shuangpin scheme</th>
+          <th>Score</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Pinyin Jiajia</td>
+          <td>123.6</td>
+      </tr>
+      <tr>
+          <td>National Standard Shuangpin</td>
+          <td>119.9</td>
+      </tr>
+      <tr>
+          <td>Xiaohe Shuangpin</td>
+          <td>118.8</td>
+      </tr>
+      <tr>
+          <td>Microsoft</td>
+          <td>117.9</td>
+      </tr>
+      <tr>
+          <td>Ziranma</td>
+          <td>116.6</td>
+      </tr>
+      <tr>
+          <td>Unispim</td>
+          <td>126.5</td>
+      </tr>
+      <tr>
+          <td>Intelligent ABC</td>
+          <td>114.9</td>
+      </tr>
+      <tr>
+          <td>Daniu</td>
+          <td>131</td>
+      </tr>
+      <tr>
+          <td>Flying Cat</td>
+          <td>174.5</td>
+      </tr>
+      <tr>
+          <td>Full pinyin</td>
+          <td>93.3</td>
+      </tr>
+      <tr>
+          <td>Shuffled optimization</td>
+          <td>182.2</td>
+      </tr>
+  </tbody>
+</table>
+<p>Let&rsquo;s first look at the key-layout images for &ldquo;Flying Cat&rdquo; and &ldquo;Shuffled optimization.&rdquo; Can you see the obvious difference from other Shuangpin input methods? Their initials are shuffled, so you not only need to remember the finals, you also have to relearn the initials. With that, input speed can rise another 30% over other Shuangpin methods. &ldquo;Flying Cat&rdquo; also has another feature: some pinyin can be entered with multiple keys, the so-called &ldquo;flying keys.&rdquo; For example, <code>sh</code> can be entered with either <code>N</code> or <code>A</code>; you use whichever finger is more convenient, a bit like pressing <code>Shift</code>. If you type a letter with your left hand, you press the right <code>Shift</code> with your right hand, and vice versa. I estimate quite a few people do not follow this basic typing convention. Personally I still follow it most of the time.</p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/72561e.png" title="image-20240702230905969" >
+        
+    </a><figcaption class="image-caption">Flying Cat key layout</figcaption>
+    </figure></p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/cd486b.png" title="image-20240702230921266" >
+        
+    </a><figcaption class="image-caption">Shuffled optimization key layout</figcaption>
+    </figure></p>
+<p>There is very little material about &ldquo;Flying Cat&rdquo; online. <a href="https://tieba.baidu.com/p/4676554242?pn=1" target="_blank" rel="noopener noreffer ">This post</a> is the original the author published in 2016. The keys really were computed by a program, but there has been little new content since. There is no other material on GitHub either, only <a href="https://github.com/zebats/flying-cat-rime?tab=readme-ov-file" target="_blank" rel="noopener noreffer ">this one</a> that describes Flying Cat configuration in Rime. Below are screenshots from the author&rsquo;s article.</p>
+<p></p>
+<p></p>
+<p></p>
+<h2 id="multi-device-data-sync">Multi-device data sync</h2>
+<p>The data we need to sync can be divided into several kinds:</p>
+<ol>
+<li>Configuration yaml files;</li>
+<li>Dictionary yaml files;</li>
+<li>User input dictionaries, saved in userdb format;</li>
+</ol>
+<p>Let&rsquo;s first look at the sync approach for the first two kinds. The source of this data is maintained in a Git repository.</p>
+<div class="mermaid" id="id-1"></div><p>Now look at the sync approach for user dictionaries. The source of this data is the local data on each input device. After a sync, each device writes its own data to a specified directory on the Weiyun sync drive, and also reads other devices&rsquo; user dictionaries and merges them.</p>
+<div class="mermaid" id="id-2"></div><p>The related script operations on Mac and Windows are maintained in uTools&rsquo; shortcut command plugin, with scheduled execution enabled. On the phone, they run on a schedule through iPhone Shortcuts. The source dictionaries are updated on a schedule through GitHub Workflow, so the whole flow no longer needs manual intervention.</p>]]></description></item><item><title>Squirrel Candidate Layout After the Horizontal Option Change</title><link>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</link><pubDate>Thu, 13 Jun 2024 00:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</guid><description><![CDATA[<p>After a recent Squirrel upgrade, the candidate list became vertical. I had not changed any local settings, so the new version likely dropped compatibility with <code>style/horizontal</code>. The release notes confirmed that. This note records how the two layout options look in different combinations. In most cases, setting <code>candidate_list_layout: linear</code> is enough.</p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+]]></description></item><item><title>Notes on My RIME Dictionaries</title><link>https://plutotree.me/en/2024/01/my-rime-dict/</link><pubDate>Tue, 23 Jan 2024 18:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/01/my-rime-dict/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/11/BfbxR8.jpg" referrerpolicy="no-referrer">
+            </div><p>The basic dictionaries I first used came from <a href="https://github.com/ssnhd/rime" target="_blank" rel="noopener noreffer ">ssnhd/rime</a>. Here is its dictionary introduction:</p>
+<p></p>
+<p>I mainly used these dictionaries:</p>
+<ul>
+<li><code>luna_pinyin.dict.yaml</code>: the default character table, with some words, 70,000 entries in total;</li>
+<li><code>luna_pinyin.sogou.dict.yaml</code>: sourced from a Sogou dictionary, 1.05 million entries in total;</li>
+<li><code>easy_en.dict.yaml</code>: an English dictionary, 110,000 entries in total;</li>
+</ul>
+<p>I also used several dictionaries I maintain myself:</p>
+<ul>
+<li>A stock name list: I pull A-share stock names with the <a href="https://tushare.pro/" target="_blank" rel="noopener noreffer ">Tushare</a> API and generate a dictionary, 5,000 entries in total;</li>
+<li>My Sogou custom dictionary, exported from Sogou and then manually pruned, 3,000 entries in total;</li>
+<li>A dictionary I maintain by hand, 100 entries in total;</li>
+</ul>
+<p>This set of dictionaries had several problems:</p>
+<ol>
+<li>The dictionaries lacked ongoing updates and maintenance;</li>
+<li>This million-entry Sogou dictionary was of low quality and was not Sogou&rsquo;s built-in dictionary;</li>
+<li>It was based on Traditional Chinese, even though that matches RIME&rsquo;s approach;</li>
+</ol>
+<p>I recently found two fairly good Simplified Chinese dictionaries: <a href="https://github.com/fkxxyz/rime-cloverpinyin" target="_blank" rel="noopener noreffer ">Clover Pinyin</a> and <a href="https://github.com/iDvel/rime-ice" target="_blank" rel="noopener noreffer ">Rime Ice</a>. Rime Ice has 6K stars, is updated fairly promptly, and provides fairly complete features. Here is a feature demo:</p>
+<p></p>
+<p>The author also clearly states that he will maintain several dictionaries long term:</p>
+<ul>
+<li><code>8105</code> character table.</li>
+<li><code>base</code> base dictionary.</li>
+<li><code>ext</code> extended dictionary, a small dictionary.</li>
+<li><code>tencent</code> extended dictionary, a large dictionary.</li>
+<li>Emoji</li>
+</ul>
+<p>Rime Ice uses a lot of <code>lua</code> scripts to implement features. I am not quoting the whole setup here; I only plan to quote the dictionaries. During deployment, though, I found that Weasel stayed in a loading state. After trying things, I found the problem happened when loading the large Tencent dictionary. Searching <a href="https://github.com/rime/weasel/issues/953" target="_blank" rel="noopener noreffer ">GitHub</a> showed that turning off the <code>use_preset_vocabulary</code> setting solves the problem.</p>
+<p>The external dictionaries I currently use keep four Chinese dictionaries from Rime Ice:</p>
+<ul>
+<li><code>cn_dicts/8105</code>     # Character table</li>
+<li><code>cn_dicts/base</code>     # Base dictionary</li>
+<li><code>cn_dicts/ext</code>      # Extended dictionary</li>
+<li><code>cn_dicts/tencent</code>  # Tencent dictionary</li>
+</ul>]]></description></item><item><title>A Weasel Skin That Closely Imitates the Microsoft Input Method</title><link>https://plutotree.me/en/2023/02/simulate-microsoft-input-method-skin-in-rime/</link><pubDate>Tue, 07 Feb 2023 17:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2023/02/simulate-microsoft-input-method-skin-in-rime/</guid><description><![CDATA[<p>For an input method, the skin is very important. Setting one that feels comfortable can improve the typing experience quite a bit. After all, most of us are not designers, so we can simply borrow the skin look of a mature input method. Here we use Microsoft Pinyin as the reference. As the built-in input method on Windows, Microsoft&rsquo;s design quality is still trustworthy.</p>
+<h2 id="effect-comparison">Effect Comparison</h2>
+<p>First, look at the effect. This is the Microsoft Pinyin input method built into Windows</p>
+<p></p>
+<p>This is the Weasel imitation. It should be about 99% similar.</p>
+<p></p>
+<h2 id="skin-color-settings">Skin Color Settings</h2>
+<p>The <a href="https://github.com/rime/home/wiki/CustomizationGuide#%E4%B8%80%E4%BE%8B%E5%AE%9A%E8%A3%BD%E5%B0%8F%E7%8B%BC%E6%AF%AB%E9%85%8D%E8%89%B2%E6%96%B9%E6%A1%88" target="_blank" rel="noopener noreffer ">official site</a> gives a fairly clear explanation of color style configuration, and also provides a convenient <a href="https://bennyyip.github.io/Rime-See-Me/" target="_blank" rel="noopener noreffer ">online tool</a> for generating the configuration. We just need to use a color picker to get the related colors from Microsoft Pinyin and fill them in (the built-in Paint tool works).</p>
+<p></p>
+<p></p>
+<p>Just fill the related content into the configuration file <code>weasel.custom.yaml</code>.</p>
+<h2 id="style-settings">Style Settings</h2>
+<p>This part may be a bit more complicated, so I will not introduce it in detail here. Combined with the skin settings, the content of <code>weasel.custom.yaml</code> now looks like this:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-yaml">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">patch</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">preset_color_schemes</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">microsoft_sim</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l">仿微软输入法</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">author</span><span class="p">:</span><span class="w"> </span><span class="l">plutotree</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">back_color</span><span class="p">:</span><span class="w"> </span><span class="l">0xF4F4F4</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">border_color</span><span class="p">:</span><span class="w"> </span><span class="l">0xDCDCDC</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">text_color</span><span class="p">:</span><span class="w"> </span><span class="m">0x000000</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilited_text_color</span><span class="p">:</span><span class="w"> </span><span class="l">0xF4F4F4</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilited_back_color</span><span class="p">:</span><span class="w"> </span><span class="l">0xFFD8A6</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilited_candidate_text_color</span><span class="p">:</span><span class="w"> </span><span class="m">0x000000</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilited_candidate_back_color</span><span class="p">:</span><span class="w"> </span><span class="l">0xFFD8A6</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">candidate_text_color</span><span class="p">:</span><span class="w"> </span><span class="m">0x000000</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">comment_text_color</span><span class="p">:</span><span class="w"> </span><span class="m">0x888888</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">style</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">color_scheme</span><span class="p">:</span><span class="w"> </span><span class="l">microsoft_sim</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">label_format</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;%s&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">font_face</span><span class="p">:</span><span class="w"> </span><span class="s2">&#34;微软雅黑&#34;</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">font_point</span><span class="p">:</span><span class="w"> </span><span class="m">14</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">horizontal</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">inline_preedit</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">layout</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">min_width</span><span class="p">:</span><span class="w"> </span><span class="m">160</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">min_height</span><span class="p">:</span><span class="w"> </span><span class="m">0</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">border_width</span><span class="p">:</span><span class="w"> </span><span class="m">1</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">border_height</span><span class="p">:</span><span class="w"> </span><span class="m">1</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">margin_x</span><span class="p">:</span><span class="w"> </span><span class="m">12</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">margin_y</span><span class="p">:</span><span class="w"> </span><span class="m">12</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">spacing</span><span class="p">:</span><span class="w"> </span><span class="m">10</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">candidate_spacing</span><span class="p">:</span><span class="w"> </span><span class="m">24</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilite_spacing</span><span class="p">:</span><span class="w"> </span><span class="m">8</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">hilite_padding</span><span class="p">:</span><span class="w"> </span><span class="m">12</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">      </span><span class="nt">round_corner</span><span class="p">:</span><span class="w"> </span><span class="m">0</span></span></span></code></pre></div></div>
+<p>In addition, the number of candidates is set in the file <code>default.custom.yaml</code>. If you want to change it to 7, the same as Microsoft Pinyin, you can fill it in like this.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-yaml">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">patch</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">menu</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">page_size</span><span class="p">:</span><span class="w"> </span><span class="m">7</span></span></span></code></pre></div></div>
+<p>One thing to note is that the <code>patch</code> field content must be merged with the existing content. You cannot add a new <code>patch</code> field.</p>
+]]></description></item><item><title>Using the RIME Input Method</title><link>https://plutotree.me/en/2021/12/using-rime-on-pc/</link><pubDate>Wed, 15 Dec 2021 17:50:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2021/12/using-rime-on-pc/</guid><description><![CDATA[<h2 id="why-switch-input-methods">Why Switch Input Methods?</h2>
+<p>Privacy leaks on the internet have always been a hot topic, such as name, phone number, occupation, and school, and further still home address and family members. Have you ever thought about which data product among so many internet products holds the most of your private data? Many people would choose products such as WeChat, Weibo, and Douyin, because they have our social graph, interests, LBS information, daily routines, and so on. None of that is wrong, but have you considered that the input method we use every day may hold even more information than those products? Most input methods today send the words you type to the cloud for suggestions. Imagine analyzing every word you have typed over the years. How much personal information and social information could be obtained? Even analyzing your personality would not be a problem.</p>
+<h2 id="choose-an-open-source-input-method">Choose an Open-Source Input Method</h2>
+<p><a href="https://rime.im/" target="_blank" rel="noopener noreffer ">RIME</a> is arguably the best and most powerful open-source input method, with no close second. On top of a unified backend service, it uses different frontends to support Windows, macOS, Android, and Linux, achieving cross-operating-system and cross-device support. On Windows it is called Weasel (小狼毫), on Mac it is Squirrel (鼠须管), and on Linux it is ibus (中州韵). There is also an Android version. This article only covers installation and usage on Windows and Mac. On iOS, if the input method is not granted network permission, security and privacy protection are reliable.</p>
+<h2 id="installation-and-basic-usage">Installation and Basic Usage</h2>
+<h3 id="installing-weasel-on-windows">Installing Weasel on Windows</h3>
+<ol>
+<li>
+<p>Download <a href="https://rime.im/download/" target="_blank" rel="noopener noreffer ">Weasel</a> from the official website;</p>
+</li>
+<li>
+<p>After installation, you need to choose an input schema. You can keep only Luna Pinyin. In the skin selection, you can choose a style you like</p>
+<p></p>
+</li>
+<li>
+<p>At this point you can type normally, but the output is Traditional Chinese. Press F4 and choose Simplified Chinese;</p>
+<p></p>
+</li>
+<li>
+<p>By default, candidates are selected vertically, which may not match common usage habits. You can open the file <code>weasel.custom.yaml</code> in the directory <code>%APPDATA%\Rime</code> (create it if it does not exist) and add the following content:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-yaml">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">patch</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">style</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">horizontal</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>After choosing &ldquo;Redeploy&rdquo; in the menu, you can see the effect;</p>
+</li>
+</ol>
+<h3 id="installing-squirrel-on-mac">Installing Squirrel on Mac</h3>
+<ol>
+<li>
+<p>Install RIME. The installation process requires entering a password</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">brew install squirrel --cask</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Add the input method. In input method management, add the &ldquo;Squirrel&rdquo; input method</p>
+<p></p>
+</li>
+<li>
+<p>At this point you can type normally, but the output is Traditional Chinese and needs to be switched to Simplified Chinese. While typing, press F4 to switch to Simplified Chinese.</p>
+<p></p>
+</li>
+<li>
+<p>By default, candidates are selected vertically, which may not match common usage habits. Open the file <code>squirrel.custom.yaml</code> in the directory <code>~/Library/Rime</code> (create it if it does not exist). The content is as follows:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-yaml">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="cl"><span class="nt">patch</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">  </span><span class="nt">style</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="cl"><span class="w">    </span><span class="nt">horizontal</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>After choosing redeploy, horizontal candidate selection works</p>
+<p></p>
+</li>
+</ol>
+<h2 id="related-rime-references">Related Rime References</h2>
+<ol>
+<li><a href="https://github.com/fkxxyz/rime-cloverpinyin" target="_blank" rel="noopener noreffer ">Clover Pinyin input schema: the best Simplified Chinese Pinyin schema based on open-source Rime!</a></li>
+<li><a href="https://github.com/iDvel/rime-ice" target="_blank" rel="noopener noreffer ">Rime configuration: Rime Ice | a long-term maintained Simplified Chinese dictionary</a></li>
+<li><a href="https://github.com/ssnhd/rime" target="_blank" rel="noopener noreffer ">Rime Squirrel configuration files (Luna Pinyin, Flypy Shuangpin, Natural Code Shuangpin)</a></li>
+<li><a href="https://github.com/LufsX/rime" target="_blank" rel="noopener noreffer ">Personal Rime (Zhongzhouyun) configuration for full Pinyin and Shuangpin</a></li>
+</ol>
+]]></description></item></channel></rss>

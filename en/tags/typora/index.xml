@@ -1,0 +1,182 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Typora - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/typora/</link><description>Typora - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Mon, 22 Jan 2024 18:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/typora/" rel="self" type="application/rss+xml"/><item><title>Changing Fonts in Typora</title><link>https://plutotree.me/en/2024/01/modify-typora-font/</link><pubDate>Mon, 22 Jan 2024 18:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/01/modify-typora-font/</guid><description><![CDATA[<p>I have been using Typora since its early beta versions, and more people now treat it as the best Markdown editor. By default, though, it uses SimSun on Windows, which does not look great. We can switch to a better-looking font. The Chinese punctuation in Microsoft YaHei is what I dislike most, and it is even hard to tell some marks apart. I prefer Source Han Sans.</p>
+<p></p>
+<p>Open the theme folder from Typora&rsquo;s settings page, then create an <code>xx.user.css</code> file (<code>xx</code> is your theme name). For example, if the theme is GitHub, create <code>github.user.css</code> with the following content:</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-css">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-css" data-lang="css"><span class="line"><span class="cl"><span class="nt">body</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="s2">&#34;Source Han Sans SC&#34;</span><span class="p">,</span> <span class="s2">&#34;Microsoft Yahei&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">header</span><span class="o">,</span> <span class="p">.</span><span class="nc">context-menu</span><span class="o">,</span> <span class="p">.</span><span class="nc">megamenu-content</span><span class="o">,</span> <span class="nt">footer</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="s2">&#34;Source Han Sans SC&#34;</span><span class="p">,</span> <span class="s2">&#34;Microsoft Yahei&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">.</span><span class="nc">md-fences</span><span class="o">,</span> <span class="nt">tt</span><span class="o">,</span> <span class="nt">code</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="n">Consolas</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<p>This changes the body font to Source Han Sans and Microsoft YaHei, and the code font to <code>Consolas</code>. For an introduction to Source Han fonts, see the earlier <a href="/2020-12-04/source-hans-font-intro.html" rel="">article</a>. Restart Typora, or switch to another theme and back, for the change to take effect. I recently installed Windows 11 and switched common apps to dark mode, so Typora now uses the official Night theme.</p>
+<p>One more note: you can get the real <code>font-family</code> name from a font inspection tool. The Windows font settings page shows the Chinese family name, which did not work in my tests.</p>
+]]></description></item><item><title>Markdown Image Hosting in Practice: Typora + PicGo-core + Tencent Cloud COS</title><link>https://plutotree.me/en/2021/11/using-picgo-as-image-uploader-bed/</link><pubDate>Tue, 02 Nov 2021 19:58:28 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2021/11/using-picgo-as-image-uploader-bed/</guid><description><![CDATA[<h2 id="introduction">Introduction</h2>
+<p>Markdown has become the de facto standard for technical documentation, and Typora, as a Markdown editor, is recommended and liked by more and more people. We often need to insert images in Markdown, but Markdown is just a plain text file, so images can only exist as external links. These links can use local relative paths or network URLs. When using network URLs, we need a place to maintain and store the images. That is what we call an &ldquo;image host.&rdquo;</p>
+<p>I had never considered using an image host before. Images were maintained together with the Markdown files in Git. The main reasons were:</p>
+<ol>
+<li>Markdown files and images form a whole, which can be understood as a project, so the project content itself is inseparable;</li>
+<li>Access to images can follow the Markdown files, and a unified access authentication policy can be applied when needed;</li>
+<li>It is convenient to manage all images in an article, and unused images can be deleted directly;</li>
+</ol>
+<p>In practice, I ran into more and more inconveniences:</p>
+<ol>
+<li>GitHub is slow to access in mainland China. Text is not affected much, but downloading a large number of images takes a long time and hurts the experience;</li>
+<li>It is inconvenient to share Markdown files directly with others. You need to export PDF or package them for sharing;</li>
+<li>In a GitHub repository, a large number of images also slows down Git repository export;</li>
+<li>When storing images locally, image paths differ across scenarios, which makes unified management inconvenient;</li>
+<li>Dynamic image scaling is not convenient;</li>
+</ol>
+<p>After weighing the trade-offs, I decided to embrace an &ldquo;image host.&rdquo; Typora natively supports image upload tools such as iPic, uPic, and PicGo. I chose PicGo, which was developed by a Chinese developer. Also, because I have been using Tencent Cloud servers, I naturally chose Tencent Cloud COS as the cloud storage for the image host.</p>
+<h2 id="tencent-cloud">Tencent Cloud</h2>
+<h3 id="object-storage">Object Storage</h3>
+<ol>
+<li>
+<p>Create a bucket in the <a href="https://console.cloud.tencent.com/cos5/bucket" target="_blank" rel="noopener noreffer ">Object Storage console</a>. Choose the region, enter the bucket name, and set access permission to &ldquo;Public Read, Private Write&rdquo;</p>
+<p></p>
+</li>
+<li>
+<p>Click the bucket name to enter the management page. Under &ldquo;Domain and Transfer Management&rdquo; on the left, enable the default CDN acceleration domain. Here you need to understand the concepts of CDN and origin</p>
+<p></p>
+</li>
+<li>
+<p>Go back to the file list page. You can run an upload test on the page. Click &ldquo;Details&rdquo; to view the specific file information. Each object has two access URLs: one is the origin domain, and the other is the acceleration domain. We generally choose the acceleration domain.</p>
+<p></p>
+</li>
+</ol>
+<h3 id="cloud-infinite">Cloud Infinite</h3>
+<p>Another important benefit of using an image host is dynamic image processing, from simple operations such as scaling and cropping to more complex ones such as Gaussian blur and watermarks. This requires Tencent&rsquo;s <a href="https://console.cloud.tencent.com/ci" target="_blank" rel="noopener noreffer ">Cloud Infinite</a>. In Cloud Infinite bucket management, just choose to bind the bucket.</p>
+<p></p>
+<p>Click the bucket name to enter the management page. You will find that there is also domain management here. Online image processing is supported only when accessing through this domain. This domain itself also supports CDN acceleration. We will use this domain uniformly for user access.</p>
+<p></p>
+<h3 id="access-authorization">Access Authorization</h3>
+<p>Create a new user in <a href="https://console.cloud.tencent.com/cam/user/userType" target="_blank" rel="noopener noreffer ">Access Management in the Tencent Cloud console</a>. You can use &ldquo;Quick Create&rdquo; directly. Change the access method to &ldquo;Programmatic Access,&rdquo; clear the user permissions, and clear the accepted message types. Use a clear username, such as <code>picgo-upload</code>. After creation succeeds, you can see the sub-account ID, as well as the SecretId and SecretKey. Record this information, as we will need it later.</p>
+<p></p>
+<p>Go back to the <a href="https://console.cloud.tencent.com/cos5/bucket" target="_blank" rel="noopener noreffer ">Object Storage console</a>, choose &ldquo;Authorization Management,&rdquo; select the bucket, and then modify &ldquo;User Permissions&rdquo; to add permissions for the sub-account. You can check data read and data write.</p>
+<p></p>
+<p>That completes the work on Tencent Cloud. One thing I have not discussed is cost. It is still worth understanding, but this article skips it.</p>
+<h2 id="picgo">PicGo</h2>
+<p><a href="https://github.com/Molunerfinn/PicGo" target="_blank" rel="noopener noreffer ">PicGo</a> is an open-source, cross-platform image upload tool that can conveniently upload to various image hosts and cloud storage servers. You can use the GUI application, or you can use its core command-line component, <a href="https://picgo.github.io/PicGo-Core-Doc/" target="_blank" rel="noopener noreffer ">PicGo-Core</a>. I recommend using PicGo-Core directly. Combined with <a href="https://github.com/PicGo/Awesome-PicGo" target="_blank" rel="noopener noreffer ">plugin capabilities</a>, it is enough for our needs.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># If npm is not installed, install it first</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># brew install node</span>
+</span></span><span class="line"><span class="cl"><span class="c1"># Install picgo</span>
+</span></span><span class="line"><span class="cl">npm install picgo -g
+</span></span><span class="line"><span class="cl"><span class="c1"># Install picgo plugins</span>
+</span></span><span class="line"><span class="cl">picgo install autocopy
+</span></span><span class="line"><span class="cl">picgo install rename-file</span></span></code></pre></div></div>
+<p>After installing PicGo and the plugins, you need to configure them. There are also two ways to do this. One is <a href="https://picgo.github.io/PicGo-Core-Doc/zh/guide/config.html#%E8%87%AA%E5%8A%A8%E7%94%9F%E6%88%90" target="_blank" rel="noopener noreffer ">interactive command-line input</a>, and the other, which is recommended, is to edit the configuration file directly. On Windows the configuration file is at <code>%HOMEPATH%\.picgo\config.json</code>. On Mac it is at <code>~/.picgo/config.json</code>.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picBed&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;current&#34;</span><span class="p">:</span> <span class="s2">&#34;tcyun&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;tcyun&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;secretId&#34;</span><span class="p">:</span> <span class="s2">&#34;SecretId of the sub-account&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;secretKey&#34;</span><span class="p">:</span> <span class="s2">&#34;SecretKey of the sub-account&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;bucket&#34;</span><span class="p">:</span> <span class="s2">&#34;Bucket name&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;appId&#34;</span><span class="p">:</span> <span class="s2">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;area&#34;</span><span class="p">:</span> <span class="s2">&#34;COS region, similar to ap-shanghai&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;path&#34;</span><span class="p">:</span> <span class="s2">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;customUrl&#34;</span><span class="p">:</span> <span class="s2">&#34;Cloud Infinite URL&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;version&#34;</span><span class="p">:</span> <span class="s2">&#34;v5&#34;</span>
+</span></span><span class="line"><span class="cl">    <span class="p">},</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;uploader&#34;</span><span class="p">:</span> <span class="s2">&#34;tcyun&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;transformer&#34;</span><span class="p">:</span> <span class="s2">&#34;path&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picgoPlugins&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;picgo-plugin-rename-file&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;picgo-plugin-autocopy&#34;</span><span class="p">:</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl">  <span class="p">},</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;picgo-plugin-rename-file&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;format&#34;</span><span class="p">:</span> <span class="s2">&#34;pic/{y}/{m}/{d}/{rand:6}&#34;</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<p>Edit the fields according to the comments above. For the specific parameters of the rename plugin, see <a href="https://github.com/liuwave/picgo-plugin-rename-file" target="_blank" rel="noopener noreffer ">here</a>. After configuration, you can run <code>picgo upload xxx.png</code> to verify that image upload and plugin configuration are working. Here <code>xxx.png</code> can be a local file or a network URL. If the upload succeeds, you will see the full URL, and the URL will also be written to the clipboard. You can open it in a browser to verify.</p>
+<p></p>
+<p>For example, this URL <a href="https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png" target="_blank" rel="noopener noreffer ">https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png</a> follows the link rule configured by the rename-file plugin.</p>
+<h2 id="typora">Typora</h2>
+<p>Open Preferences, check the options as needed, and then click &ldquo;Validate Image Upload Options&rdquo; to confirm that upload works.</p>
+<p></p>
+<p>Note that the <code>PicGo-Core</code> option is not available on macOS. You need to choose <code>Custom Command</code> and enter the command manually. You also need to enter the full path of the command (I only realized this after trying three times). The command I configured is as follows:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">/opt/homebrew/bin/node /opt/homebrew/bin/picgo upload</span></span></code></pre></div></div>
+<p></p>
+<p>That is it. You can now insert images into articles easily. During use, you will notice that converting a local image to a network image takes some time, and the local URL is replaced only after the upload succeeds. If you accidentally modify or delete the related content in the meantime, the later URL replacement will fail. Fortunately, we used the autocopy plugin, so the correct URL is already on the clipboard. Just press Ctrl+V.</p>
+<h2 id="batch-upload-local-images-from-historical-articles">Batch Upload Local Images from Historical Articles</h2>
+<p>I do not want old articles to keep using local images while only new articles use network images. This kind of batch work should of course be left to a program. Node might be the more ideal approach, because PicGo can be called directly as an API. But I only thought of that after I had already written the script in Python. Without further ado, here is the code. Just save and run it:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-python">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">os</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">re</span>
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="nn">pyperclip</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">Upload</span><span class="p">(</span><span class="n">img</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="c1"># Upload with picgo; the autocopy plugin must be installed</span>
+</span></span><span class="line"><span class="cl">    <span class="n">pyperclip</span><span class="o">.</span><span class="n">copy</span><span class="p">(</span><span class="s2">&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">ret</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">system</span><span class="p">(</span><span class="s1">&#39;picgo upload ./</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="n">ret</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] upload failed&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">img</span>
+</span></span><span class="line"><span class="cl">    <span class="n">new_img</span> <span class="o">=</span> <span class="n">pyperclip</span><span class="o">.</span><span class="n">paste</span><span class="p">()</span><span class="o">.</span><span class="n">rstrip</span><span class="p">(</span><span class="s1">&#39;</span><span class="se">\n</span><span class="s1">&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="ow">not</span> <span class="n">new_img</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] seems to have failed to upload&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="n">img</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;Image [</span><span class="si">{}</span><span class="s1">] uploaded successfully -&gt;[</span><span class="si">{}</span><span class="s1">]&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">new_img</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="n">new_img</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">def</span> <span class="nf">Process</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">    <span class="n">content</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+</span></span><span class="line"><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s1">&#39;process file:</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">    <span class="n">inf</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span> <span class="s1">&#39;r&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">inf</span><span class="o">.</span><span class="n">readlines</span><span class="p">():</span>
+</span></span><span class="line"><span class="cl">        <span class="n">result</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">finditer</span><span class="p">(</span><span class="s1">&#39;!\[([^]]*)\]\(([^)]*)\)&#39;</span><span class="p">,</span> <span class="n">line</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">update</span> <span class="o">=</span> <span class="kc">False</span>
+</span></span><span class="line"><span class="cl">        <span class="n">new_line</span> <span class="o">=</span> <span class="s1">&#39;&#39;</span>
+</span></span><span class="line"><span class="cl">        <span class="n">last_pos</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">result</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">img</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">img</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;http://&#39;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">img</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">&#39;https://&#39;</span><span class="p">)):</span>
+</span></span><span class="line"><span class="cl">                <span class="n">update</span> <span class="o">=</span> <span class="kc">True</span>
+</span></span><span class="line"><span class="cl">                <span class="n">new_line</span> <span class="o">+=</span> <span class="n">line</span><span class="p">[</span><span class="n">last_pos</span> <span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">start</span><span class="p">(</span><span class="mi">2</span><span class="p">)]</span>
+</span></span><span class="line"><span class="cl">                <span class="n">last_pos</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">end</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="n">new_line</span> <span class="o">+=</span> <span class="n">Upload</span><span class="p">(</span><span class="n">img</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="n">new_line</span> <span class="o">+=</span> <span class="n">line</span><span class="p">[</span><span class="n">last_pos</span><span class="p">:]</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="n">update</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">content</span> <span class="o">+=</span> <span class="n">new_line</span>
+</span></span><span class="line"><span class="cl">        <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="n">content</span> <span class="o">+=</span> <span class="n">line</span>
+</span></span><span class="line"><span class="cl">    <span class="n">inf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s1">&#39;</span><span class="si">{}</span><span class="s1">/</span><span class="si">{}</span><span class="s1">&#39;</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">),</span> <span class="s1">&#39;w&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">content</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">outf</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s1">&#39;__main__&#39;</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="n">root</span><span class="p">,</span> <span class="n">dirs</span><span class="p">,</span> <span class="n">files</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="s1">&#39;./_posts/&#39;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">            <span class="k">if</span> <span class="n">file</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&#34;.md&#34;</span><span class="p">)</span> <span class="ow">or</span> <span class="n">file</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">&#34;.markdown&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">                <span class="n">Process</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">file</span><span class="p">)</span></span></span></code></pre></div></div>
+]]></description></item></channel></rss>

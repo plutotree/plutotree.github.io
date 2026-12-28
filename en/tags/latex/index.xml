@@ -1,0 +1,166 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Latex - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/latex/</link><description>Latex - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Mon, 22 Nov 2021 12:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/latex/" rel="self" type="application/rss+xml"/><item><title>A LaTeX Chinese Book Template</title><link>https://plutotree.me/en/2021/11/latex-chinese-book-simple-template/</link><pubDate>Mon, 22 Nov 2021 12:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2021/11/latex-chinese-book-simple-template/</guid><description><![CDATA[<p>A simplest template using <code>ctexbook</code></p>
+<ul>
+<li>The title page has no page number;</li>
+<li>The table of contents page has no page number;</li>
+<li>Page numbering restarts for the main text;</li>
+<li>After fonts are set, it can run directly on <a href="https://www.overleaf.com/" target="_blank" rel="noopener noreffer ">Overleaf</a>;</li>
+</ul>
+<p>The code is as follows:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-latex">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-latex" data-lang="latex"><span class="line"><span class="cl"><span class="k">\documentclass</span><span class="nb">{</span>ctexbook<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c">% Set page margins
+</span></span></span><span class="line"><span class="cl"><span class="c"></span><span class="k">\usepackage</span><span class="na">[margin=3.18cm,a4paper]</span><span class="nb">{</span>geometry<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c">% A specified font can be used on Overleaf
+</span></span></span><span class="line"><span class="cl"><span class="c">% \setmainfont{Caladea}
+</span></span></span><span class="line"><span class="cl"><span class="c"></span>
+</span></span><span class="line"><span class="cl"><span class="k">\pagestyle</span><span class="nb">{</span>headings<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\title</span><span class="nb">{</span>Romance of the Three Kingdoms<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\author</span><span class="nb">{</span>Luo Guanzhong<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\date</span><span class="nb">{}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\begin</span><span class="nb">{</span>document<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c">% The title page does not need a page number
+</span></span></span><span class="line"><span class="cl"><span class="c"></span><span class="k">\maketitle</span>
+</span></span><span class="line"><span class="cl"><span class="k">\thispagestyle</span><span class="nb">{</span>empty<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c">% The table of contents page does not need a page number
+</span></span></span><span class="line"><span class="cl"><span class="c"></span><span class="k">\tableofcontents</span>
+</span></span><span class="line"><span class="cl"><span class="k">\thispagestyle</span><span class="nb">{</span>empty<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c">% Restart page numbering
+</span></span></span><span class="line"><span class="cl"><span class="c"></span><span class="k">\setcounter</span><span class="nb">{</span>page<span class="nb">}{</span>0<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\chapter</span><span class="nb">{</span>Three Heroes Swear Brotherhood in the Peach Garden; Heroes Win Their First Merit by Defeating the Yellow Turbans<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\noindent</span> The Yangtze River rolls eastward, its waves washing away heroes.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">Right and wrong, success and failure, all turn to nothing in a moment.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">The green hills remain, as the sunset glows red again and again.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">White-haired fishermen and woodcutters on the river isles are used to autumn moons and spring breezes.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">A pot of cheap wine brings a joyful reunion.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">How many events of past and present are left to idle talk and laughter.<span class="k">\\</span>
+</span></span><span class="line"><span class="cl">------ To the tune of &#34;The Immortal by the River&#34;
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">It is said that the general trend of the world is that long division leads to unity, and long unity leads to division. At the end of the Zhou dynasty, the seven states contended and were annexed by Qin. After Qin fell, Chu and Han contended, and they were annexed by Han. The Han dynasty began when Emperor Gaozu slew the white serpent and rose in revolt, unifying the land. Later, Emperor Guangwu restored the dynasty. When it passed to Emperor Xian, it split into three kingdoms. Tracing the cause of the disorder, it probably began with Emperors Huan and Ling. Emperor Huan banned worthy men and trusted eunuchs. After Emperor Huan died, Emperor Ling ascended the throne, and Grand General Dou Wu and Grand Tutor Chen Fan assisted him together. At that time, eunuchs such as Cao Jie abused their power. Dou Wu and Chen Fan plotted to kill them, but the plan leaked, and they were instead killed. From then on, the eunuchs grew even more arrogant.
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\chapter</span><span class="nb">{</span>Zhang Fei Whips the Inspector in Anger; Imperial Uncle He Plots to Kill the Eunuchs<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">Now Dong Zhuo, styled Zhongying, was a native of Lintao in Longxi. He held the post of Administrator of Hedong and had always been arrogant. That day he slighted Xuande. Zhang Fei lost his temper and wanted to kill him.
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\end</span><span class="nb">{</span>document<span class="nb">}</span></span></span></code></pre></div></div>
+]]></description></item><item><title>Using LaTeX in Visual Studio Code</title><link>https://plutotree.me/en/2020/12/using-latex-in-visual-studio-code/</link><pubDate>Thu, 03 Dec 2020 18:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2020/12/using-latex-in-visual-studio-code/</guid><description><![CDATA[<h2 id="about-latex">About LaTeX</h2>
+<p><a href="https://zh.wikipedia.org/wiki/LaTeX" target="_blank" rel="noopener noreffer "><code>LaTeX</code></a> is a typesetting system based on TeX. TeX was written by <a href="https://zh.wikipedia.org/wiki/%E9%AB%98%E5%BE%B7%E7%BA%B3" target="_blank" rel="noopener noreffer ">Donald Knuth</a> when he was publishing <em>The Art of Computer Programming</em>, because the typesetting software available at the time could not meet his requirements (that is just how capable people work). <code>LaTeX</code> is very well suited to producing high-quality technical papers and is widely used in academia. Journals usually provide <code>LaTeX</code> templates, and for engineering graduate students it is basically a required skill. As a markup language, <code>LaTeX</code> follows the basic idea of separating presentation from content, which is somewhat similar to Markdown today.</p>
+<p>Let&rsquo;s look at an example of the result</p>
+<p></p>
+<p>The corresponding code is as follows (it does not look too bad, right?)</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-latex">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-latex" data-lang="latex"><span class="line"><span class="cl"><span class="k">\documentclass</span><span class="nb">{</span>article<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\usepackage</span><span class="na">[UTF8]</span><span class="nb">{</span>ctex<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\usepackage</span><span class="nb">{</span>amsfonts<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\usepackage</span><span class="nb">{</span>pgfplots<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\pgfplotsset</span><span class="nb">{</span>compat=1.14<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">\begin</span><span class="nb">{</span>document<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">\title</span><span class="nb">{</span>Using LaTeX in Visual Studio Code<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">\author</span><span class="nb">{</span>PlutoTree<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">\maketitle</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    Here is a formula:
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="sb">$$</span><span class="nb"> </span><span class="nv">\int</span><span class="nb"> x^{</span><span class="nv">\mu</span><span class="nb">}</span><span class="nv">\mathrm</span><span class="nb">{d}x</span><span class="o">=</span><span class="nv">\frac</span><span class="nb">{x^{</span><span class="nv">\mu</span><span class="nb"> </span><span class="o">+</span><span class="m">1</span><span class="nb">}}{</span><span class="nv">\mu</span><span class="nb"> </span><span class="o">+</span><span class="m">1</span><span class="nb">}</span><span class="o">+</span><span class="nb">C, </span><span class="nv">\left</span><span class="o">(</span><span class="nb">{</span><span class="nv">\mu</span><span class="nb"> </span><span class="nv">\neq</span><span class="nb"> </span><span class="o">-</span><span class="m">1</span><span class="nb">}</span><span class="nv">\right</span><span class="o">)</span><span class="nb"> </span><span class="s">$$</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    Here is a function plot:
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">\begin</span><span class="nb">{</span>center<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">        <span class="k">\begin</span><span class="nb">{</span>tikzpicture<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">            <span class="k">\begin</span><span class="nb">{</span>axis<span class="nb">}</span>[xlabel=<span class="s">$</span><span class="nb">x</span><span class="s">$</span>,ylabel=<span class="nb">{</span><span class="s">$</span><span class="nb">f</span><span class="o">(</span><span class="nb">x</span><span class="o">)</span><span class="s">$</span><span class="nb">}</span>,legend pos=outer north east,axis lines=left]
+</span></span><span class="line"><span class="cl">                <span class="k">\addplot</span><span class="na">[color=red,domain=-3:3,samples=100]</span><span class="nb">{</span>exp(-x<span class="nb">^</span>2/2)<span class="nb">}</span>;
+</span></span><span class="line"><span class="cl">                <span class="k">\addplot</span><span class="na">[color=blue,domain=-3:3,samples=100]</span><span class="nb">{</span>exp(-x<span class="nb">^</span>2/3)<span class="nb">}</span>;
+</span></span><span class="line"><span class="cl">                <span class="k">\addplot</span><span class="na">[color=orange,domain=-3:3,samples=100]</span><span class="nb">{</span>exp(-x<span class="nb">^</span>2/4)<span class="nb">}</span>;
+</span></span><span class="line"><span class="cl">                <span class="k">\legend</span><span class="nb">{</span><span class="s">$</span><span class="nv">\exp</span><span class="o">(-</span><span class="nb">x^</span><span class="m">2</span><span class="o">/</span><span class="m">2</span><span class="o">)</span><span class="s">$</span>,<span class="s">$</span><span class="nv">\exp</span><span class="o">(-</span><span class="nb">x^</span><span class="m">2</span><span class="o">/</span><span class="m">3</span><span class="o">)</span><span class="s">$</span>,<span class="s">$</span><span class="nv">\exp</span><span class="o">(-</span><span class="nb">x^</span><span class="m">2</span><span class="o">/</span><span class="m">4</span><span class="o">)</span><span class="s">$</span><span class="nb">}</span>
+</span></span><span class="line"><span class="cl">            <span class="k">\end</span><span class="nb">{</span>axis<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">        <span class="k">\end</span><span class="nb">{</span>tikzpicture<span class="nb">}</span>
+</span></span><span class="line"><span class="cl">    <span class="k">\end</span><span class="nb">{</span>center<span class="nb">}</span>
+</span></span><span class="line"><span class="cl"><span class="k">\end</span><span class="nb">{</span>document<span class="nb">}</span></span></span></code></pre></div></div>
+<p>If you are interested in <code>LaTeX</code>, you can look up related materials. For now, let&rsquo;s get back to the main topic. If I have time, I will also write articles about using <code>LaTeX</code>.</p>
+<h2 id="installing-tex-live">Installing TeX Live</h2>
+<p>The latest version at the moment is <code>TeX Live 2020</code>. You can download the online installer from the <a href="https://www.tug.org/texlive/" target="_blank" rel="noopener noreffer ">official website</a>, but it is more recommended to download the full ISO installer directly. You can click this <a href="http://mirror.ctan.org/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">link</a> to download it; this address automatically selects a suitable mirror. If the download is very slow, you can also choose a mirror manually from the addresses below, or use a download tool such as Thunder:</p>
+<ul>
+<li>Tsinghua University (Beijing): <a href="https://mirrors.tuna.tsinghua.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirrors.tuna.tsinghua.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso</a></li>
+<li>Beijing Jiaotong University (Beijing): <a href="https://mirror.bjtu.edu.cn/ctan/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirror.bjtu.edu.cn/ctan/systems/texlive/Images/texlive2020.iso</a></li>
+<li>Shanghai Jiao Tong University (Shanghai): <a href="https://mirrors.sjtug.sjtu.edu.cn/ctan/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirrors.sjtug.sjtu.edu.cn/ctan/systems/texlive/Images/texlive2020.iso</a></li>
+<li>University of Science and Technology of China (Hefei): <a href="https://mirrors.ustc.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirrors.ustc.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso</a></li>
+<li>Chongqing University (Chongqing): <a href="https://mirrors.cqu.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirrors.cqu.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso</a></li>
+<li>Tencent Cloud: <a href="https://mirrors.cloud.tencent.com/CTAN/systems/texlive/Images/texlive2020.iso" target="_blank" rel="noopener noreffer ">https://mirrors.cloud.tencent.com/CTAN/systems/texlive/Images/texlive2020.iso</a></li>
+</ul>
+<p>After downloading, you can open the ISO directly in File Explorer (supported on Windows 10, using a virtual drive), or open it with an archive tool and extract it. Whichever method you use, keep the ISO file or the extracted files so that you can install packages later.</p>
+<p>Double-click <code>install-tl-windows.bat</code> to run it</p>
+<p></p>
+<p>Click <code>Advanced</code>, change the default installation path, and then click Install</p>
+<p></p>
+<p>The installer is large, so please wait patiently</p>
+<p></p>
+<p>After installation, you can open the <code>TeXworks editor</code> directly to edit <code>tex</code> files and compile them to <code>pdf</code>. If you can live with the unattractive <code>TeXworks</code> interface, you can actually stop reading here. Besides <code>Visual Studio Code</code>, you can also use any text editor you like, including <code>vim</code>, <code>emacs</code>, and <code>notepad++</code>. After configuring syntax highlighting and shortcut commands, they can all work normally.</p>
+<p></p>
+<h2 id="configuring-visual-studio-code">Configuring Visual Studio Code</h2>
+<p>Installing <code>Visual Studio Code</code> will not be covered here. Just install the extensions <code>LaTeX Workshop</code> and <code>LaTeX Utilities</code></p>
+<p></p>
+<p>After installation, click the settings option of the <code>LaTeX Workshop</code> extension</p>
+<p></p>
+<p>Search for <code>tools</code>, then choose to edit in <code>settings.json</code> (this will insert the default configuration)</p>
+<p></p>
+<p>Add the following parameters at the front, and do not forget the trailing comma</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl">        <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;xelatex&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;command&#34;</span><span class="p">:</span> <span class="s2">&#34;xelatex&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;args&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;-synctex=1&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;-interaction=nonstopmode&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;-file-line-error&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;-output-directory=%OUTDIR%&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;%DOCFILE%&#34;</span>
+</span></span><span class="line"><span class="cl">            <span class="p">],</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;env&#34;</span><span class="p">:</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span><span class="err">,</span></span></span></code></pre></div></div>
+<p></p>
+<p>Go back to the extension settings page. There is a <code>Recipes</code> configuration description above. Likewise, click to edit in <code>settings.json</code> (this will insert the default configuration), add the following parameters at the front, and again do not forget the trailing comma</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl">        <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;xelatex&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">            <span class="nt">&#34;tools&#34;</span><span class="p">:</span> <span class="p">[</span>
+</span></span><span class="line"><span class="cl">                <span class="s2">&#34;xelatex&#34;</span>
+</span></span><span class="line"><span class="cl">            <span class="p">]</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span><span class="err">,</span></span></span></code></pre></div></div>
+<p></p>
+<h2 id="usage">Usage</h2>
+<p>Open a folder, create a new tex file, paste the earlier code into it, click the arrow in the upper right to compile, or use the shortcut <code>Ctrl+Alt+B</code>. After it succeeds, you can click <code>View LaTeX PDF</code> on the left. By default, a browser will open to view it.</p>
+<p></p>
+<p>You can also look at the directory where the file is located. Besides the generated <code>pdf</code> file, you will find some other files.</p>
+<p></p>
+<h2 id="references">References</h2>
+<ol>
+<li><a href="https://liam.page/texlive/" target="_blank" rel="noopener noreffer ">TeX Live Download and Installation Guide</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/38178015" target="_blank" rel="noopener noreffer ">Writing LaTeX with VSCode</a></li>
+<li><a href="https://zhuanlan.zhihu.com/p/58811994" target="_blank" rel="noopener noreffer ">Setting Up a LaTeX Environment in 2020</a></li>
+</ol>
+]]></description></item></channel></rss>

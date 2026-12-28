@@ -1,0 +1,122 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Rmarkdown - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/rmarkdown/</link><description>Rmarkdown - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Sun, 20 Feb 2022 19:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/rmarkdown/" rel="self" type="application/rss+xml"/><item><title>Getting Started with R Markdown on Windows</title><link>https://plutotree.me/en/2022/02/using-rmarkdown-on-windows/</link><pubDate>Sun, 20 Feb 2022 19:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2022/02/using-rmarkdown-on-windows/</guid><description><![CDATA[<h2 id="r-basics-in-practice">R Basics in Practice</h2>
+<ul>
+<li>
+<p>Installation is fairly simple. Download from the <a href="https://cran.r-project.org/" target="_blank" rel="noopener noreffer ">official website</a> and run the installer. You can choose only x64;</p>
+</li>
+<li>
+<p>Use <code>R Gui</code> to run R commands:</p>
+<ul>
+<li>
+<p>Run <code>R Gui</code></p>
+</li>
+<li>
+<p>Try running commands:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-R">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-R" data-lang="R"><span class="line"><span class="cl"><span class="nf">print</span><span class="p">(</span><span class="s">&#39;hello world!&#39;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="nf">sqrt</span><span class="p">(</span><span class="m">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="n">[1]</span> <span class="m">1.414214</span>
+</span></span><span class="line"><span class="cl"><span class="o">&gt;</span> <span class="nf">plot</span><span class="p">(</span><span class="m">1</span><span class="o">:</span><span class="m">10</span><span class="p">,</span><span class="nf">sqrt</span><span class="p">(</span><span class="m">1</span><span class="o">:</span><span class="m">10</span><span class="p">))</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Check the result:</p>
+<p></p>
+</li>
+</ul>
+</li>
+<li>
+<p>Run from the command line:</p>
+<ul>
+<li>Set the environment variable by adding <code>C:\Program Files\R\R-4.1.2\bin\x64</code> to <code>PATH</code>;</li>
+<li>Specify statements on the command line
+<ul>
+<li>Run <code>rscript.exe -e &quot;sqrt(1:10)&quot;</code>. You can see that the command line prints the output directly</li>
+<li>Run <code>rscript.exe -e &quot;plot(1:10,sqrt(1:10))&quot;</code>. This time there is no window output, and an <code>Rplots.pdf</code> file is generated in the current directory;</li>
+</ul>
+</li>
+<li>Run a file
+<ul>
+<li>Run <code>rscript.exe &quot;demo.r&quot;</code></li>
+</ul>
+</li>
+</ul>
+</li>
+<li>
+<p>Run a specified file from the command line:</p>
+<ul>
+<li>
+<p>Use any editor to create the file <code>demo.r</code> with the following content</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-R">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-R" data-lang="R"><span class="line"><span class="cl"><span class="nf">print</span><span class="p">(</span><span class="s">&#34;hello world!&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="nf">sqrt</span><span class="p">(</span><span class="m">1</span><span class="o">:</span><span class="m">10</span><span class="p">)</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Run <code>rscript.exe &quot;demo.r&quot;</code></p>
+</li>
+</ul>
+</li>
+</ul>
+<h2 id="r-markdown-in-practice">R Markdown in Practice</h2>
+<h3 id="install-r-markdown">Install R Markdown</h3>
+<p>Start <code>R gui</code>, then run <code>install.packages(&quot;rmarkdown&quot;)</code>. After it runs, you will be asked to choose a download mirror;</p>
+<h3 id="write-an-r-markdown-file">Write an R Markdown File</h3>
+<p>Use any editor to create the file <code>demo.rmd</code> with the following content. It is essentially a Markdown file with embedded R statements, which is where the name R Markdown comes from</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-markdown">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-markdown" data-lang="markdown"><span class="line"><span class="cl">---
+</span></span><span class="line"><span class="cl">title: &#34;Rmarkdown demo&#34;
+</span></span><span class="line"><span class="cl">output: html_document
+</span></span><span class="line"><span class="cl">---
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="gu">## Plotting Examples
+</span></span></span><span class="line"><span class="cl"><span class="gu"></span>
+</span></span><span class="line"><span class="cl"><span class="gu">### Function Curve
+</span></span></span><span class="line"><span class="cl"><span class="gu"></span>
+</span></span><span class="line"><span class="cl">``<span class="sb">`{r}
+</span></span></span><span class="line"><span class="cl"><span class="sb">curve(sin(x), 0, 2*pi)
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">### Bar Chart
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`{r}
+</span></span></span><span class="line"><span class="cl"><span class="sb">barplot(c(&#34;Male&#34;=48,&#34;Female&#34;=38), main=&#34;Number of Male and Female Students&#34;)
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">### Scatter Plot
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`{r}
+</span></span></span><span class="line"><span class="cl"><span class="sb">plot(1:100, sqrt(1:100))
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">## Summary Statistics
+</span></span></span><span class="line"><span class="cl"><span class="sb">
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>`<span class="sb">`{r}
+</span></span></span><span class="line"><span class="cl"><span class="sb">data &lt;- read.csv(&#34;taxsamp.csv&#34;)
+</span></span></span><span class="line"><span class="cl"><span class="sb">knitr::kable(table(data[[&#39;征收方式&#39;]]))
+</span></span></span><span class="line"><span class="cl"><span class="sb">knitr::kable((table(data[[&#39;征收方式&#39;]], data[[&#39;申报渠道&#39;]])))
+</span></span></span><span class="line"><span class="cl"><span class="sb">summary(data[[&#39;营业额&#39;]])
+</span></span></span><span class="line"><span class="cl"><span class="sb">`</span>``</span></span></code></pre></div></div>
+<h3 id="compile-the-r-markdown-file">Compile the R Markdown File</h3>
+<p>Run this statement on the command line: <code>Rscript.exe -e &quot;library('rmarkdown');render('demo.rmd')&quot;</code>. You can see a compilation process. Along the way, <code>demo.knit.md</code> is generated, and finally <code>demo.html</code> is generated</p>
+<p></p>
+<h3 id="view-the-html-file">View the HTML File</h3>
+<p>Open the generated <code>demo.html</code>. The result looks like this:</p>
+<p></p>
+<h2 id="recommended-tutorials">Recommended Tutorials</h2>
+<ul>
+<li><a href="https://www.math.pku.edu.cn/teachers/lidf/docs/Rbook/html/_Rbook/index.html" target="_blank" rel="noopener noreffer ">R Language Tutorial by Li Dongfeng</a></li>
+<li><a href="https://mp.weixin.qq.com/mp/appmsgalbum?__biz=MzI1NjUwMjQxMQ==&amp;action=getalbum&amp;album_id=1684900703049138178&amp;scene=173&amp;from_msgid=2247491318&amp;from_itemidx=1&amp;count=3&amp;nolastread=1#wechat_redirect" target="_blank" rel="noopener noreffer ">Zhuang Shanshan&rsquo;s R Language Handbook</a></li>
+<li><a href="https://bookdown.org/yihui/bookdown/about-the-author.html" target="_blank" rel="noopener noreffer ">bookdown: Authoring Books and Technical Documents with R Markdown</a></li>
+</ul>
+]]></description></item></channel></rss>

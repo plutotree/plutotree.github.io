@@ -1,0 +1,162 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Windows - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/windows/</link><description>Windows - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Fri, 01 Feb 2019 15:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/windows/" rel="self" type="application/rss+xml"/><item><title>Remove Sidebar Icons from File Explorer in Windows</title><link>https://plutotree.me/en/2019/02/remove-sidebar-icon-from-file-explorer-in-windows/</link><pubDate>Fri, 01 Feb 2019 15:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2019/02/remove-sidebar-icon-from-file-explorer-in-windows/</guid><description><![CDATA[<p>Windows 10 File Explorer has quite a few unused icons on the left side. People who like a clean setup especially want to clear these icons out.</p>
+<p></p>
+<p>The following first explains how to remove the three icons above: <code>OneDrive</code>, <code>Dropbox</code>, and <code>Creative Cloud Files</code>, and then explains how to remove icons from This PC.</p>
+<h2 id="remove-the-onedrive-icon">Remove the OneDrive Icon</h2>
+<ol>
+<li>
+<p>Press <code>Win+R</code>, type <code>regedit</code>, and open Registry Editor;</p>
+</li>
+<li>
+<p>Go to the following address (you can copy it directly into the address bar)</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_CLASSES_ROOT<span class="se">\C</span>LSID<span class="se">\{</span>018D5C66-4533-4307-9B53-224DE2ED1FE6<span class="o">}</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Set the <code>System.IsPinnedToNameSpaceTree</code> value on the right to 0</p>
+<p></p>
+</li>
+<li>
+<p>Open a new File Explorer window and check whether the OneDrive icon has disappeared;</p>
+</li>
+</ol>
+<p>If you are using a 64-bit version of Windows, you can still see OneDrive in the <code>Save</code> dialog when running 32-bit programs.</p>
+<p></p>
+<p>You can go to the following address in Registry Editor:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_CLASSES_ROOT<span class="se">\W</span>ow6432Node<span class="se">\C</span>LSID<span class="se">\{</span>018D5C66-4533-4307-9B53-224DE2ED1FE6<span class="o">}</span></span></span></code></pre></div></div>
+<p>Change the <code>System.IsPinnedToNameSpaceTree</code> value on the right to 0. Reopen the <code>Save</code> dialog, and you will find that the OneDrive icon is gone.</p>
+<p>If you need to restore it, set the value from the previous steps back to 1.</p>
+<h2 id="remove-the-dropbox-icon">Remove the Dropbox Icon</h2>
+<ol>
+<li>
+<p>Press <code>Win+R</code>, type <code>regedit</code>, and open Registry Editor;</p>
+</li>
+<li>
+<p>Go to the following address</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_CURRENT_USER<span class="se">\S</span>oftware<span class="se">\C</span>lasses<span class="se">\C</span>LSID<span class="se">\{</span>E31EA727-12ED-4702-820C-4B6445F28E1A<span class="o">}</span><span class="se">\S</span>hellFolder</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Change the <code>Attributes</code> value on the right from <code>f080004d</code> to <code>f090004d</code></p>
+</li>
+<li>
+<p>Go to the following address</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_CURRENT_USER<span class="se">\S</span>oftware<span class="se">\C</span>lasses<span class="se">\W</span>OW6432Node<span class="se">\C</span>LSID<span class="se">\{</span>E31EA727-12ED-4702-820C-4B6445F28E1A<span class="o">}</span><span class="se">\S</span>hellFolder</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Change the <code>Attributes</code> value on the right from <code>f080004d</code> to <code>f090004d</code></p>
+</li>
+<li>
+<p>This change takes effect only after you <a href="https://www.winhelponline.com/blog/exit-explorer-restart-windows-10-8/" target="_blank" rel="noopener noreffer ">restart the <code>explorer</code> process</a> or sign out and sign back in. You can also restart the system.</p>
+</li>
+</ol>
+<h2 id="remove-the-creative-cloud-files-icon">Remove the Creative Cloud Files Icon</h2>
+<ol>
+<li>
+<p>Press <code>Win+R</code>, type <code>regedit</code>, and open Registry Editor;</p>
+</li>
+<li>
+<p>Press <code>Ctrl+F</code> to search, type <code>Creative Cloud Files</code>, and find the item under <code>\HKEY_CLASSES_ROOT\CLSID</code></p>
+<p></p>
+</li>
+<li>
+<p>Change the <code>System.IsPinnedToNameSpaceTree</code> value on the right from <code>1</code> to <code>0</code>;</p>
+</li>
+<li>
+<p>This change takes effect only after you <a href="https://www.winhelponline.com/blog/exit-explorer-restart-windows-10-8/" target="_blank" rel="noopener noreffer ">restart the <code>explorer</code> process</a> or sign out and sign back in. You can also restart the system.</p>
+</li>
+</ol>
+<p>After the three operations above, the left sidebar looks much cleaner. If there are icons from other programs, you can remove them in a similar way.</p>
+<p></p>
+<h2 id="remove-application-icons-from-this-pc">Remove Application Icons from This PC</h2>
+<p>First confirm whether the application itself provides a way to remove the icon. If it does not, then consider doing it manually. You can first try right-clicking and deleting to see whether that works. The following uses deleting <code>Weiyun Sync Assistant</code> as an example.</p>
+<ol>
+<li>
+<p>Press <code>Win+R</code>, type <code>regedit</code>, and open Registry Editor;</p>
+</li>
+<li>
+<p>Go to the following address</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_CURRENT_USER<span class="se">\S</span>oftware<span class="se">\M</span>icrosoft<span class="se">\W</span>indows<span class="se">\C</span>urrentVersion<span class="se">\E</span>xplorer<span class="se">\M</span>yComputer<span class="se">\N</span>ameSpace</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Check the items here one by one. You can use the information on the right to determine whether an item is <code>Weiyun Sync Assistant</code>;</p>
+</li>
+<li>
+<p>After you find it, delete that item;</p>
+</li>
+<li>
+<p>Open a new File Explorer window and check whether the change has taken effect;</p>
+</li>
+</ol>
+<h2 id="remove-3d-objects-from-this-pc">Remove 3D Objects from This PC</h2>
+<ol>
+<li>
+<p>Press <code>Win+R</code>, type <code>regedit</code>, and open Registry Editor;</p>
+</li>
+<li>
+<p>Go to the following address</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_LOCAL_MACHINE<span class="se">\S</span>OFTWARE<span class="se">\M</span>icrosoft<span class="se">\W</span>indows<span class="se">\C</span>urrentVersion<span class="se">\E</span>xplorer<span class="se">\M</span>yComputer<span class="se">\N</span>ameSpace<span class="se">\{</span>0DB7E03F-FC29-4DC6-9020-FF41B59E513A<span class="o">}</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Right-click the item and delete it</p>
+</li>
+<li>
+<p>Go to the following address (this step is not needed on 32-bit Windows)</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">HKEY_LOCAL_MACHINE<span class="se">\S</span>OFTWARE<span class="se">\W</span>ow6432Node<span class="se">\M</span>icrosoft<span class="se">\W</span>indows<span class="se">\C</span>urrentVersion<span class="se">\E</span>xplorer<span class="se">\M</span>yComputer<span class="se">\N</span>ameSpace<span class="se">\{</span>0DB7E03F-FC29-4DC6-9020-FF41B59E513A<span class="o">}</span></span></span></code></pre></div></div>
+</li>
+<li>
+<p>Right-click the item and delete it;</p>
+</li>
+<li>
+<p>The steps above should take effect immediately;</p>
+</li>
+</ol>
+<h2 id="quick-access">Quick Access</h2>
+<p>If you do not need Quick Access to show recent folders and files, you can turn it off directly in the settings.</p>
+<ol>
+<li>
+<p>Open Folder Options</p>
+<p></p>
+</li>
+<li>
+<p>Under Privacy, uncheck the options that show recently used files and folders;</p>
+<p></p>
+</li>
+<li>
+<p>If you do not like the default of opening Quick Access, you can also change the default open location to This PC</p>
+<p></p>
+</li>
+</ol>
+]]></description></item></channel></rss>

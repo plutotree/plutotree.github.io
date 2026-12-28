@@ -1,0 +1,53 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Alfred - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/alfred/</link><description>Alfred - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Mon, 02 Mar 2020 00:10:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/alfred/" rel="self" type="application/rss+xml"/><item><title>Connecting AirPods with Alfred</title><link>https://plutotree.me/en/2020/03/connect-airpods-with-alfred/</link><pubDate>Mon, 02 Mar 2020 00:10:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2020/03/connect-airpods-with-alfred/</guid><description><![CDATA[<h2 id="steps">Steps</h2>
+<ol>
+<li>
+<p>Install the Bluetooth client <a href="https://github.com/lapfelix/BluetoothConnector" target="_blank" rel="noopener noreffer ">BluetoothConnector</a>:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">brew install bluetoothconnector</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Find the Bluetooth address of the AirPods: hold the <code>option</code> key, click the Bluetooth icon at the top, and find AirPods (they need to be connected first). The address information appears on the right (it seems you cannot copy it, so write it down manually)</p>
+<p></p>
+</li>
+<li>
+<p>Create an Alfred workflow:</p>
+<ul>
+<li>
+<p>Open the Alfred settings page, select the Workflow option, click the plus button at the bottom left, and choose <code>Blank Workflow</code></p>
+<p></p>
+</li>
+<li>
+<p>Choose a name, description, and category. You can import an AirPods image (you can download this AirPods <a href="https://www.apple.com/v/airpods/ag/images/overview/hero__gb4d3fd8jnu6_large_2x.jpg" target="_blank" rel="noopener noreffer ">large image</a>), then click <code>Save</code></p>
+<p></p>
+</li>
+<li>
+<p>Right-click below the newly created workflow, choose Inputs - Keywords, enter the keyword <code>airpods</code>, make sure to select <code>No Argument</code>, and click <code>Save</code></p>
+<p></p>
+<p></p>
+</li>
+<li>
+<p>Drag from the right side of the trigger you just created, and choose <code>Actions</code> - <code>Run Script</code></p>
+<p></p>
+</li>
+<li>
+<p>Enter the script <code>/usr/local/bin/BluetoothConnector XX-XX-XX-XX-XX-XX --notify</code> and save. By the way, a full path is used here. At first I specified the command name directly, but Alfred said it could not be found. This is probably a PATH environment variable issue, but I did not see <code>echo $PATH</code> output in the Alfred logs. I will look into the cause when I have time.</p>
+<p></p>
+</li>
+</ul>
+</li>
+<li>
+<p>After triggering Alfred, type airpods to connect, and you will receive a system notification;</p>
+</li>
+<li>
+<p>If they are already connected, typing airpods again will trigger a disconnect, and you will receive a system notification;</p>
+</li>
+</ol>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://gary.mcad.am/easily-connect-your-airpods-to-your-mac-with-alfred-workflows-feea1b2fce78" target="_blank" rel="noopener noreffer ">Easily connect your AirPods to your Mac with Alfred Workflows</a></li>
+</ul>
+]]></description></item></channel></rss>

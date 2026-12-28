@@ -1,0 +1,112 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Http - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/http/</link><description>Http - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Mon, 21 Apr 2025 21:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/http/" rel="self" type="application/rss+xml"/><item><title>HTTP Basic Authentication</title><link>https://plutotree.me/en/2025/04/http-basic-authentication/</link><pubDate>Mon, 21 Apr 2025 21:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2025/04/http-basic-authentication/</guid><description><![CDATA[<div class="featured-image">
+                <img src="https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/6f27c8.webp" referrerpolicy="no-referrer">
+            </div><h2 id="what-is-http-basic-authentication">What Is HTTP Basic Authentication</h2>
+<p>For some deployed pure frontend systems, there is no built-in user verification. But we do not want other users to use them without restriction, so we want a simple user verification flow. This is where HTTP Basic Authentication comes in.</p>
+<p>HTTP Basic Authentication is a very simple authentication mechanism, widely used to protect resources of web applications. It passes the username and password through an HTTP header and applies a simple encoding with Base64 (note: this is encoding, not encryption). In practice, it needs to be used together with HTTPS to prevent plaintext credentials from being intercepted on the network.</p>
+<h2 id="http-basic-authentication-interaction-flow">HTTP Basic Authentication Interaction Flow</h2>
+<div class="mermaid" id="id-1"></div>
+<ol>
+<li>Client requests a resource: The client sends a request to the server, but does not include authentication information.</li>
+<li>Server returns a 401 response: The server returns a 401 Unauthorized status code, and uses the WWW-Authenticate header to tell the client that credentials are required.</li>
+<li>Client prompts for credentials: The client asks the user to enter a username and password.</li>
+<li>Client sends authentication information: The client Base64-encodes the username and password and adds them to the Authorization HTTP header</li>
+<li>Server verifies credentials: The server decodes and verifies that the username and password are correct.</li>
+<li>Server returns a response:
+<ul>
+<li>If verification succeeds, return 200 OK and the resource.</li>
+<li>If verification fails, return 401 Unauthorized and require re-authentication.</li>
+</ul>
+</li>
+</ol>
+<p>Let&rsquo;s look at the whole flow more clearly through curl command interaction. You can use the <code>-u</code> parameter to specify the username and password. In actual processing, <code>username:password</code> is Base64-encoded and placed in the Authorization header.</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">curl --verbose <span class="s2">&#34;https://some.examples.com&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">&gt; GET / HTTP/1.1
+</span></span><span class="line"><span class="cl">&gt; Accept: */*
+</span></span><span class="line"><span class="cl">&gt;
+</span></span><span class="line"><span class="cl">&lt; HTTP/1.1 <span class="m">401</span> Unauthorized
+</span></span><span class="line"><span class="cl">&lt; WWW-Authenticate: Basic <span class="nv">realm</span><span class="o">=</span><span class="s2">&#34;Need Authorization&#34;</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">curl -u user:pwd --verbose <span class="s2">&#34;https://some.examples.com&#34;</span>
+</span></span><span class="line"><span class="cl">&gt; GET / HTTP/1.1
+</span></span><span class="line"><span class="cl">&gt; Authorization: Basic Base64ByUserAndPwd
+</span></span><span class="line"><span class="cl">&gt; Accept: */*
+</span></span><span class="line"><span class="cl">&gt;
+</span></span><span class="line"><span class="cl">&lt; HTTP/1.1 <span class="m">200</span> OK</span></span></code></pre></div></div>
+<p>Let&rsquo;s also look at the effect of accessing this in a browser. For a site that requires verification, the browser pops up a dialog asking for a username and password:</p>
+<p></p>
+<h2 id="how-to-configure-http-basic-authentication-in-nginx">How to Configure HTTP Basic Authentication in Nginx</h2>
+<h3 id="create-a-user-credentials-file">Create a User Credentials File</h3>
+<ol>
+<li>
+<p>Install the <code>htpasswd</code> tool:</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">apt-get install apache2-utils</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Create a new user; after running the command, enter the password</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl"><span class="nb">cd</span> /etc/nginx/conf.d/
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">htpasswd -c ./auth.htpasswd username</span></span></code></pre></div></div>
+</li>
+<li>
+<p>Set file permissions, and set the file owner to match the nginx runtime user</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">chmod <span class="m">600</span> auth.htpasswd
+</span></span><span class="line"><span class="cl">chown xx:xx auth.htpasswd</span></span></code></pre></div></div>
+</li>
+<li>
+<p>You can verify locally</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">htpasswd -v ./auth.htpasswd username</span></span></code></pre></div></div>
+</li>
+</ol>
+<h3 id="configure-nginx">Configure nginx</h3>
+<p>The configuration is fairly simple; just add <code>auth_basic</code> and <code>auth_basic_user_file</code></p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-conf">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><pre tabindex="0"><code class="language-conf" data-lang="conf">location / {
+    auth_basic &#34;Need Authorization&#34;;  # Authentication prompt text; display depends on the client implementation
+    auth_basic_user_file /etc/nginx/conf.d/auth.htpasswd;
+
+    # Other configuration
+}</code></pre></div>
+<p>After configuration is complete, reload the nginx config</p>
+<div class="code-block code-line-numbers open" style="counter-reset: code-block 0">
+    <div class="code-header language-bash">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-bash" data-lang="bash"><span class="line"><span class="cl">systemctl reload nginx</span></span></code></pre></div></div>
+<h3 id="test-access">Test Access</h3>
+<p>You can enter the URL in a browser to verify whether an authentication window pops up asking the user to enter a username and password. After successful verification, the server returns the resource normally; otherwise it asks for the username and password again. If the browser is closed and reopened, it will ask for the credentials again.</p>
+<h2 id="how-to-log-in-seamlessly">How to Log In Seamlessly</h2>
+<p>Adding this step does make things more secure, but having to enter a username and password every time you open the page is quite inconvenient. We can use the browser&rsquo;s built-in password saving, so that the next time authentication is required, we can just click the login button.</p>
+<p>Is it possible to go one step further, so that we do not even need to click the login button, and a trusted computer logs us in by default? <a href="https://bitwarden.com/help/basic-auth-autofill/" target="_blank" rel="noopener noreffer ">BitWarden</a> does provide such a feature: it can autofill the username and password in a hidden way, so the user is completely unaware of it. In theory, another approach is to set the header directly through a browser extension.</p>
+<h2 id="summary">Summary</h2>
+<p>HTTP Basic Authentication is one of the simplest effective authentication methods. If you need a more complex authentication mechanism, you can consider other approaches, such as OAuth, JWT, or session-based authentication.</p>]]></description></item></channel></rss>

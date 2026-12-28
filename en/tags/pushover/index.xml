@@ -1,0 +1,77 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Pushover - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/pushover/</link><description>Pushover - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Tue, 17 Jan 2023 16:30:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/pushover/" rel="self" type="application/rss+xml"/><item><title>Switching from Pushbullet to Pushover as a Notification Tool</title><link>https://plutotree.me/en/2023/01/using-pushover-as-push-channel/</link><pubDate>Tue, 17 Jan 2023 16:30:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2023/01/using-pushover-as-push-channel/</guid><description><![CDATA[<h2 id="background">Background</h2>
+<p>I used to use Pushbullet as a message push service, and occasionally as a cross-platform sharing tool. A few days ago I found that my Bitwarden site suddenly stopped working properly. I thought I still needed to add automatic page monitoring and message push. That was when I discovered that Pushbullet does not support iOS (I had switched back to an iPhone as my main phone a few months earlier). Was this not pushing me away from Pushbullet? After a rough search, besides Pushover there did not seem to be many good options.</p>
+<h2 id="pushbullet-vs-pushover">Pushbullet vs. Pushover</h2>
+<h3 id="supported-platforms">Supported Platforms</h3>
+<table>
+  <thead>
+      <tr>
+          <th></th>
+          <th>Pushbullet</th>
+          <th>Pushover</th>
+      </tr>
+  </thead>
+  <tbody>
+      <tr>
+          <td>iOS</td>
+          <td>-</td>
+          <td>Supported</td>
+      </tr>
+      <tr>
+          <td>Android</td>
+          <td>Supported</td>
+          <td>Supported</td>
+      </tr>
+      <tr>
+          <td>Browser</td>
+          <td>Supported</td>
+          <td>Supported</td>
+      </tr>
+      <tr>
+          <td>Windows</td>
+          <td>Supported</td>
+          <td>-</td>
+      </tr>
+  </tbody>
+</table>
+<h3 id="cost-comparison">Cost Comparison</h3>
+<ul>
+<li>Pushover:
+<ul>
+<li>Offers a 30-day trial, after which usage requires payment;</li>
+<li>For individual users, 5 USD per platform (one-time fee), with no limit on the number of devices;</li>
+</ul>
+</li>
+<li>Pushbullet
+<ul>
+<li>Provides 500 free messages per month; beyond that you need to upgrade to Pro;</li>
+<li>Subscription-based, 4.99 USD per month (3.33 USD per month if billed annually);</li>
+</ul>
+</li>
+</ul>
+<h3 id="other-notes">Other Notes</h3>
+<ul>
+<li>Pushover provides fairly rich push-related options, including custom icons, custom sounds, URL redirects, and priority settings;</li>
+<li>Pushbullet provides channel-based push, and channels can be opened for other users to subscribe to. Pushbullet also provides <strong>file sending</strong>, information sharing between devices, SMS copying, and similar capabilities;</li>
+</ul>
+<h3 id="summary">Summary</h3>
+<ul>
+<li>Pushover is a fairly pure message push service. Its capability is mainly this, and only this. If you need to send message alerts to your phone, it should be the best choice;</li>
+<li>Pushbullet does not support iOS, which is actually a bit surprising. Native Windows support can be missing, but how can it not support iPhone?</li>
+<li>Besides sending messages, Pushbullet&rsquo;s sharing between devices is very useful. For a while I treated it as my preferred product for transferring text and files between my phone (Android) and computer (Mac). Of course, if you use an iPhone and a Mac, AirDrop is naturally the default.</li>
+<li>Pushbullet&rsquo;s channel and subscription capabilities also provide a community-like feature. You can run your own channel, keep growing followers, and then send ads.</li>
+</ul>
+<h2 id="similar-software-in-china">Similar Software in China</h2>
+<p>Based on comments on the Zhihu post <a href="https://www.zhihu.com/question/36023349" target="_blank" rel="noopener noreffer ">&ldquo;Are there any message push apps in China similar to Pushover and PushBullet?&rdquo;</a>, I looked into some of the products mentioned there.</p>
+<h3 id="serverchan"><a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreffer ">ServerChan</a></h3>
+<p>The first version depended on WeChat messages. The second version can support multiple channels. Enterprise WeChat and <a href="https://github.com/easychen/pushdeer" target="_blank" rel="noopener noreffer ">PushDeer</a> are recommended. Besides complete message push capabilities, PushDeer can also support a self-hosted server. ServerChan is currently in operation and growing well, and it has started building its own push ecosystem. The following is copied from the official website.</p>
+<ul>
+<li><a href="https://sct.ftqq.com/" target="_blank" rel="noopener noreffer ">ServerChan Turbo</a>: an online service that supports multiple channels such as Enterprise WeChat, WeChat Official Accounts, DingTalk, and Feishu group bots. No setup is required, and there is a free daily quota</li>
+<li><a href="https://github.com/easychen/wecomchan" target="_blank" rel="noopener noreffer ">WecomChan</a>: a message push function and online service solution that pushes messages to WeChat through Enterprise WeChat. It is open source and free, and can be self-hosted. It supports multiple languages.</li>
+<li><a href="https://github.com/easychen/pushdeer" target="_blank" rel="noopener noreffer ">PushDeer</a>: an open-source push solution that can be self-hosted and does not require installing an app. It also provides a fallback that uses an installed app for older systems or systems without Quick Apps. It can serve as a ServerChan channel, and all software and plugins that support ServerChan can integrate PushDeer directly.</li>
+</ul>
+<p>Free users can send only 5 messages a day, and only the title is shown (basically not very usable). The paid price is 8 CNY per month or 39 CNY per year (about 3.5 CNY per month). Still, the capabilities and roadmap look decent. If I have time, I will try it in depth and compare PushDeer with Pushover.</p>
+<h3 id="miaotixing"><a href="https://miaotixing.com/" target="_blank" rel="noopener noreffer ">MiaoTixing</a></h3>
+<p>The previously recommended approach was based on WeChat Official Account message replies, which required the user to send a message within 48 hours. I do not think that is practical. Template messages can solve this to some extent, but there have also been rumors recently that WeChat template messages would be taken offline. It also supports SMS and phone call alerts (paid, of course). I see that it now also supports Android app and iMessage alerts. I have not looked into the details, but the website looks really ugly, which makes one doubt how well it can work.</p>
+<p><a href="https://letserver.run/" target="_blank" rel="noopener noreffer ">ServerFan</a></p>
+<p>Its introduction is &ldquo;the server sends notification messages to WeChat, or you control your server with WeChat.&rdquo; From that sentence you can also see that the positioning is actually different. Its starting point should be controlling a server through WeChat, so an agent must be installed on the server. I will not go into detail here.</p>
+]]></description></item></channel></rss>

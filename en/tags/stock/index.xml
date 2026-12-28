@@ -1,0 +1,84 @@
+<rss xmlns:atom="http://www.w3.org/2005/Atom" version="2.0"><channel><title>Stock - Tag - PlutoTree's Blog</title><link>https://plutotree.me/en/tags/stock/</link><description>Stock - Tag - PlutoTree's Blog</description><generator>Hugo -- gohugo.io</generator><language>en</language><managingEditor>plutotreetree@gmail.com (PlutoTree)</managingEditor><webMaster>plutotreetree@gmail.com (PlutoTree)</webMaster><lastBuildDate>Fri, 14 Apr 2023 19:00:00 +0800</lastBuildDate><atom:link href="https://plutotree.me/en/tags/stock/" rel="self" type="application/rss+xml"/><item><title>Updating Stock Data in Google Sheets Online with the Futu API</title><link>https://plutotree.me/en/2023/04/futu-update-stock-data-with-futuapi-and-google-sheets/</link><pubDate>Fri, 14 Apr 2023 19:00:00 +0800</pubDate><author>PlutoTree</author><guid>https://plutotree.me/en/2023/04/futu-update-stock-data-with-futuapi-and-google-sheets/</guid><description><![CDATA[<p>For viewing and analyzing basic stock data, online spreadsheets are actually a very good analysis tool. Filtering, sorting, pivot charts, and similar operations are extremely convenient.</p>
+<p>Google Docs provides a very powerful function, <a href="https://support.google.com/docs/answer/3093281?hl=zh-Hans" target="_blank" rel="noopener noreffer "><code>GOOGLEFINANCE</code></a>, which can fetch fairly rich stock data. <code>GOOGLEFINANCE(&quot;SHE:001309&quot;,&quot;price&quot;)</code> can get the latest price, but it does not support Shanghai-listed stocks, only Shenzhen-listed ones, so I had to give it up. Tencent Docs provides a more basic <code>STOCK</code> function that can fetch fairly basic stock data. So how can we handle more complex stock data processing? Google Docs provides an API for related data operations, and the Futu API also provides complete stock data retrieval. Combining the two, we can implement the full workflow.</p>
+<div class="mermaid" id="id-1"></div><p>Let&rsquo;s look at the result directly:</p>
+<ul>
+<li>
+<p>This is the current Google Sheets content, with only stock codes and no other information</p>
+<p></p>
+</li>
+<li>
+<p>This is the result after running the script, with all content filled in automatically (the columns here can be adjusted dynamically)</p>
+<p></p>
+</li>
+</ul>
+<p>Here is a brief description of the technical details:</p>
+<h2 id="reading-and-updating-sheet-content-via-the-google-api">Reading and updating sheet content via the Google API</h2>
+<p>Google provides very detailed <a href="https://developers.google.com/sheets/api/guides/values?hl=zh-cn#read_multiple_ranges" target="_blank" rel="noopener noreffer ">examples</a>, and you should be able to follow them directly. One thing to note: it seems to support only OAuth for operations, which is a bit inconvenient. I only added a thin wrapper. The interfaces exposed externally are as follows:</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-python">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="k">try</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">sheets</span> <span class="o">=</span> <span class="n">GoogleSheets</span><span class="p">(</span><span class="n">token_file</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl"><span class="k">except</span> <span class="n">InvalidCredentialException</span> <span class="k">as</span> <span class="n">err</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">    <span class="n">DoAuth</span><span class="p">(</span><span class="n">token_file</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">    <span class="n">sheets</span> <span class="o">=</span> <span class="n">GoogleSheets</span><span class="p">(</span><span class="n">token_file</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Read a single range</span>
+</span></span><span class="line"><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">sheets</span><span class="o">.</span><span class="n">GetValue</span><span class="p">(</span><span class="n">spreadsheet_id</span><span class="p">,</span> <span class="s1">&#39;A2:C3&#39;</span><span class="p">))</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Read multiple ranges at once</span>
+</span></span><span class="line"><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">sheets</span><span class="o">.</span><span class="n">BatchGetValue</span><span class="p">(</span><span class="n">spreadsheet_id</span><span class="p">,</span> <span class="p">[</span><span class="s1">&#39;A2:B4&#39;</span><span class="p">,</span> <span class="s1">&#39;C2:D4&#39;</span><span class="p">]))</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Update multiple ranges</span>
+</span></span><span class="line"><span class="cl"><span class="n">range_list</span> <span class="o">=</span> <span class="p">[</span><span class="s1">&#39;B3:C4&#39;</span><span class="p">,</span> <span class="s1">&#39;E3:F4&#39;</span><span class="p">]</span>
+</span></span><span class="line"><span class="cl"><span class="n">values_list</span> <span class="o">=</span> <span class="p">[[[</span><span class="s1">&#39;x1&#39;</span><span class="p">,</span> <span class="s1">&#39;x2&#39;</span><span class="p">],</span> <span class="p">[</span><span class="s1">&#39;x3&#39;</span><span class="p">,</span> <span class="s1">&#39;x4&#39;</span><span class="p">]],</span> <span class="p">[[</span><span class="s1">&#39;x5&#39;</span><span class="p">,</span> <span class="s1">&#39;x6&#39;</span><span class="p">],</span> <span class="p">[</span><span class="s1">&#39;x7&#39;</span><span class="p">,</span> <span class="s1">&#39;x8&#39;</span><span class="p">]]]</span>
+</span></span><span class="line"><span class="cl"><span class="n">sheets</span><span class="o">.</span><span class="n">BatchUpdateValue</span><span class="p">(</span><span class="n">spreadsheet_id</span><span class="p">,</span> <span class="n">range_list</span><span class="p">,</span> <span class="n">values_list</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl"><span class="c1"># Update a single range</span>
+</span></span><span class="line"><span class="cl"><span class="n">sheets</span><span class="o">.</span><span class="n">UpdateValue</span><span class="p">(</span><span class="n">spreadsheet_id</span><span class="p">,</span> <span class="s1">&#39;A15:B16&#39;</span><span class="p">,</span> <span class="p">[[</span><span class="s1">&#39;xx&#39;</span><span class="p">,</span> <span class="s1">&#39;yy&#39;</span><span class="p">],</span> <span class="p">[</span><span class="s1">&#39;zz&#39;</span><span class="p">,</span> <span class="s1">&#39;hh&#39;</span><span class="p">]])</span></span></span></code></pre></div></div>
+<h2 id="reading-basic-stock-quotes-via-the-futu-api">Reading basic stock quotes via the Futu API</h2>
+<p>I also made a thin wrapper here. For details, see Futu&rsquo;s official documentation. We need to install FutuOpenD on a machine first. It can be installed on a server and listen on <code>0.0.0.0</code>, so various clients can call it directly.</p>
+<div class="code-block code-line-numbers" style="counter-reset: code-block 0">
+    <div class="code-header language-python">
+        <span class="code-title"><i class="arrow fas fa-angle-right fa-fw" aria-hidden="true"></i></span>
+        <span class="ellipses"><i class="fas fa-ellipsis-h fa-fw" aria-hidden="true"></i></span>
+        <span class="copy" title="Copy to clipboard"><i class="far fa-copy fa-fw" aria-hidden="true"></i></span>
+    </div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="cl"><span class="k">class</span> <span class="nc">FutuHelper</span><span class="p">:</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">def</span> <span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">host</span><span class="p">,</span> <span class="n">port</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="bp">self</span><span class="o">.</span><span class="n">quote_ctx</span> <span class="o">=</span> <span class="n">OpenQuoteContext</span><span class="p">(</span><span class="n">host</span><span class="p">,</span> <span class="n">port</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">def</span> <span class="fm">__del__</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="bp">self</span><span class="o">.</span><span class="n">quote_ctx</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">def</span> <span class="nf">GetMarketState</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code_list</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="s2">&#34;&#34;&#34;Get the market state of the specified symbols
+</span></span></span><span class="line"><span class="cl"><span class="s2">        Fetch stock_name (stock name) and market_state (trading status)
+</span></span></span><span class="line"><span class="cl"><span class="s2">        Reference: https://openapi.futunn.com/futu-api-doc/quote/get-market-state.html
+</span></span></span><span class="line"><span class="cl"><span class="s2">        &#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">quote_ctx</span><span class="o">.</span><span class="n">get_market_state</span><span class="p">(</span><span class="n">code_list</span><span class="p">)</span>
+</span></span><span class="line"><span class="cl">
+</span></span><span class="line"><span class="cl">    <span class="k">def</span> <span class="nf">GetMarketSnapshot</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">code_list</span><span class="p">):</span>
+</span></span><span class="line"><span class="cl">        <span class="s2">&#34;&#34;&#34;Get a snapshot
+</span></span></span><span class="line"><span class="cl"><span class="s2">        Fetch various price fields, including last price, open, high, low, latest, average, historical high, historical low, and so on, plus
+</span></span></span><span class="line"><span class="cl"><span class="s2">        financial fields, including P/E ratio, total market cap, circulating market cap, net assets, net profit, earnings per share, share count, and so on
+</span></span></span><span class="line"><span class="cl"><span class="s2">        Reference: https://openapi.futunn.com/futu-api-doc/quote/get-market-snapshot.html
+</span></span></span><span class="line"><span class="cl"><span class="s2">        &#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="cl">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">quote_ctx</span><span class="o">.</span><span class="n">get_market_snapshot</span><span class="p">(</span><span class="n">code_list</span><span class="p">)</span></span></span></code></pre></div></div>
+<h2 id="processing-stock-quote-data">Processing stock quote data</h2>
+<p>To make it convenient to use Chinese column names in the sheet, I added a simple conversion layer and some custom fields. For example, Futu itself does not provide the change percentage, so we can calculate it from the latest price and yesterday&rsquo;s close. There are also some fields that make viewing easier, such as high-point comparison and low-point comparison.</p>
+<p></p>
+<p>The processing flow is relatively simple. The main data can be fetched via <a href="https://openapi.futunn.com/futu-api-doc/quote/get-market-snapshot.html" target="_blank" rel="noopener noreffer "><code>get_market_snapshot</code></a>. For extensions, we can add some historical candlestick fields, such as the 3-day high, the 3-day moving average, and so on.</p>
+<h2 id="going-further">Going further</h2>
+<p>Once this workflow is in place, we can do more:</p>
+<ul>
+<li>
+<p>Sync watchlists: read the watchlist from Google Docs and sync it via the Futu API. That way Google Docs can be maintained as the source data. Unfortunately Tonghuashun has no API for watchlist sync.</p>
+</li>
+<li>
+<p>Batch-update price alerts: read a specific stock list from Google Docs and batch-add price alerts via the Futu API.</p>
+</li>
+</ul>
+]]></description></item></channel></rss>
