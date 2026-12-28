@@ -816,12 +816,16 @@ ignoreErrors = ["error-remote-getjson", "error-missing-instagram-accesstoken"]
         subtitle = "Welcome to PlutoTree's home"
       [languages.en.params.search]
         enable = true
-        type = "lunr"
+        type = "algolia"
         contentLength = 4000
         placeholder = ""
         maxResultLength = 10
         snippetLength = 30
         highlightTag = "em"
         absoluteURL = false
+        [languages.en.params.search.algolia]
+          index = "index-en"
+          appID = "ZBFPTG3KW1"
+          searchKey = "ad152f8c7a459d83fe1b48677c447643"
       [languages.en.params.page.comment.valine]
         placeholder = "Markdown is supported. You can use a QQ number as the nickname"
