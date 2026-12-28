@@ -48,7 +48,7 @@ aliases: [/2021-12-15/using-rime-on-pc.html]
 
 2. 添加输入法，在输入法管理中添加“鼠须管”输入法
 
-   ![image-20211215143151253](https://pic-1251468582.file.myqcloud.com/pic/2021/12/15/ca0e5b.png)
+   ![image-20211215143151253](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/2ac018.webp)
 
 3. 这时候就可以正常输入了，不过出来的是繁体字，需要调整为简体字。在输入状态下，按 F4 可以选择切换为简体。
 

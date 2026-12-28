@@ -125,7 +125,7 @@ picgo install rename-file
 /opt/homebrew/bin/node /opt/homebrew/bin/picgo upload
 ```
 
-![image-20211103191923824](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/5f16d7.png)
+![image-20211103191923824](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/d45196.webp)
 
 好了，到这里就可以在文章中很方便的插入图片了。使用过程中，可以发现本地图片转化为网络图片是需要一些时间，在上传成功之后才会替换掉本地 url。如果在中途不小心修改或者删除了相关内容，会导致后续替换 url 失败。好在我们是用了 autocopy 的插件，正确地址已经写入剪切板了，只要 ctrl+v 就可以了啦。
 

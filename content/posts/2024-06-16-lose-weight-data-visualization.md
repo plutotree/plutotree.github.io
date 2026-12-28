@@ -27,4 +27,4 @@ aliases: [/2024-06-16/lose_weight_data_visualization-copy.html]
 
 这纯粹是一趟折腾之旅，不过好在不管是 GitHub 的流水线更新流程，还是 Nginx 服务器也都是现成的，所以工作量倒是不大。最后还是展现下我的趋势图吧，网址就先不贴了。
 
-![image-20240616004024031](https://pic-1251468582.file.myqcloud.com/pic/2024/06/16/d21e1a.png)
+![image-20240616004024031](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/8ff914.webp)

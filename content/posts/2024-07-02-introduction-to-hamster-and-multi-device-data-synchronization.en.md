@@ -22,7 +22,7 @@ For users who do not want to dig into configuration details, Hamster Input Metho
 
 For keyboard configuration, the official docs still need work. Be sure to distinguish characters and symbols; only symbols support Rime processing. Also make sure the "Process with Rime" option is checked.
 
-![image-20240702014340221](https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/97dbdf.png)
+![image-20240702014340221](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/02bdab.webp)
 
 Aside from keyboard configuration, the other settings are exactly the same as on the PC and can basically reuse the PC configuration. After packing the PC configuration and sending it to the phone, importing it into Hamster Input Method is enough for it to take effect.
 
@@ -38,9 +38,9 @@ While researching Wubi, I also looked at other shape-based input methods. The on
 
 There are many Shuangpin schemes. The main difference is whether they use the `;` key. Sogou and Microsoft Shuangpin use `;` to input `ing`, while Ziranma and Xiaohe do not use `;`. I prefer the latter. Xiaohe made some improvements on top of Ziranma, even though many of those improvements involve the author's own factors. I spent about ten minutes on typing practice and found I remembered nothing, but I downloaded a key-layout image and put it on the desktop, and I will still try later. I also recommend this [online Shuangpin practice](https://api.ihint.me/shuang/) site, which provides online practice for various Shuangpin schemes, plus a mini program.
 
-![image-20240702224244991](https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/65c521.png "Online Shuangpin practice")
+![image-20240702224244991](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/182267.webp "Online Shuangpin practice")
 
-I also found a [Shuangpin scheme evaluation](https://macroxue.github.io/shuangpin/eval.html) tool. It estimates typing time based on the fingers, positions, and process of keystrokes, scores the scheme, and provides optimization suggestions. In theory, we could design the most efficient Shuangpin input method from the data. ![image-20240702225206097](https://pic-1251468582.file.myqcloud.com/pic/2024/07/02/5f4c51.png "Shuangpin scheme evaluation tool")
+I also found a [Shuangpin scheme evaluation](https://macroxue.github.io/shuangpin/eval.html) tool. It estimates typing time based on the fingers, positions, and process of keystrokes, scores the scheme, and provides optimization suggestions. In theory, we could design the most efficient Shuangpin input method from the data. ![image-20240702225206097](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/ac2f2a.webp "Shuangpin scheme evaluation tool")
 
 After comparing different Shuangpin schemes, I found that the differences among mainstream schemes are not large, from 114.9 to 123.6, less than 10%. Looking at the data simply, compared with full pinyin there is probably about a 20%–30% speed gain. But "Flying Cat" and "Shuffled optimization" are far ahead in score. Why is that?
 

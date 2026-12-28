@@ -45,6 +45,6 @@ At this point you will find the results are not as good as expected, especially 
 
 2. See the generated result
 
-   ![image-20230314202031188](https://pic-1251468582.file.myqcloud.com/pic/2023/03/14/53a658.png)
+   ![image-20230314202031188](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/dd80ec.webp)
 
 Looking closely, you can spot a fairly large problem: the fingers still show all kinds of strange artifacts.

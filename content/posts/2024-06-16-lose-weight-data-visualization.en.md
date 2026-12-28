@@ -26,4 +26,4 @@ During deployment I ran into a tricky problem: Wuji's API has a cross-origin acc
 
 This was purely a tinkering journey, but fortunately both the GitHub pipeline update flow and the Nginx server were already in place, so the workload was not large. In the end, here is my trend chart. I will not post the URL for now.
 
-![image-20240616004024031](https://pic-1251468582.file.myqcloud.com/pic/2024/06/16/d21e1a.png)
+![image-20240616004024031](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/8ff914.webp)

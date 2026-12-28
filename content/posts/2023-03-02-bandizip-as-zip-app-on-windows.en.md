@@ -24,7 +24,7 @@ Here are Bandizip's advantages:
 
 4. Another important point: Bandizip is not open-source software, and some features require payment. Fortunately it is not a predatory subscription. A one-time payment of $30 or ¥199 unlocks Professional features, including ad removal, in-archive image preview, archive repair, plus a password manager and malware scanning. The last two are not really related to compression; you could also see them as the author being generous and throwing in extra capabilities. I do not need Professional yet, so I will use it for a while and see.
 
-   ![image-20230302121805838](https://pic-1251468582.file.myqcloud.com/pic/2023/03/02/1502e3.png)
+   ![image-20230302121805838](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/69290c.webp)
 
 I also looked into those paid features:
 

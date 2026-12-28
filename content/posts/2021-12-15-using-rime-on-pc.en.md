@@ -47,7 +47,7 @@ Privacy leaks on the internet have always been a hot topic, such as name, phone 
 
 2. Add the input method. In input method management, add the "Squirrel" input method
 
-   ![image-20211215143151253](https://pic-1251468582.file.myqcloud.com/pic/2021/12/15/ca0e5b.png)
+   ![image-20211215143151253](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/2ac018.webp)
 
 3. At this point you can type normally, but the output is Traditional Chinese and needs to be switched to Simplified Chinese. While typing, press F4 to switch to Simplified Chinese.
 

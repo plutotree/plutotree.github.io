@@ -126,7 +126,7 @@ slug: practical-examples-of-mcp-applications
 
 通过这种方式，ALApi 上的所有 API 接口，都可以转换成 MCP 服务为大模型所用了。
 
-![alapi-api-list](https://pic-1251468582.file.myqcloud.com/pic/2025/04/22/vtWj7W.png)
+![alapi-api-list](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/c53cd9.webp)
 
 ### 背后逻辑
 

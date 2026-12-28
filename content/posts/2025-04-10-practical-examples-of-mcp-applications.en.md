@@ -126,7 +126,7 @@ Common MCP services are mainly implemented with Node.js and Python, but in fact 
 
 In this way, all API endpoints on ALApi can be converted into MCP services for large models to use.
 
-![alapi-api-list](https://pic-1251468582.file.myqcloud.com/pic/2025/04/22/vtWj7W.png)
+![alapi-api-list](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/c53cd9.webp)
 
 ### Behind the Scenes
 

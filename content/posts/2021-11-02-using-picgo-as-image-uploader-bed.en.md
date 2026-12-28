@@ -124,7 +124,7 @@ Note that the `PicGo-Core` option is not available on macOS. You need to choose 
 /opt/homebrew/bin/node /opt/homebrew/bin/picgo upload
 ```
 
-![image-20211103191923824](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/5f16d7.png)
+![image-20211103191923824](https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/d45196.webp)
 
 That is it. You can now insert images into articles easily. During use, you will notice that converting a local image to a network image takes some time, and the local URL is replaced only after the upload succeeds. If you accidentally modify or delete the related content in the meantime, the later URL replacement will fail. Fortunately, we used the autocopy plugin, so the correct URL is already on the clipboard. Just press Ctrl+V.
 
