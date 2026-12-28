@@ -2,3 +2,27 @@
 // Custom style
 // 自定义样式
 // ==============================
+
+// Native language <select> does not inherit LoveIt's [theme=dark] colors.
+// 原生语言下拉框不会自动跟随 LoveIt 的暗黑主题配色。
+.language-select {
+  color-scheme: light;
+  background-color: $header-background-color;
+  color: $global-font-color;
+
+  option {
+    background-color: $header-background-color;
+    color: $global-font-color;
+  }
+
+  [theme=dark] & {
+    color-scheme: dark;
+    background-color: $header-background-color-dark;
+    color: $global-font-color-dark;
+
+    option {
+      background-color: $header-background-color-dark;
+      color: $global-font-color-dark;
+    }
+  }
+}
