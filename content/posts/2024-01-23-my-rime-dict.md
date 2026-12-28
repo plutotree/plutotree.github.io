@@ -51,4 +51,4 @@ aliases: [/2024-01-23/my-rime-dict.html]
 - `cn_dicts/8105`     # 字表
 - `cn_dicts/base`     # 基础词库
 - `cn_dicts/ext`      # 扩展词库
-- `cn_dicts/tencent`  # 腾讯词向量
+- `cn_dicts/tencent`  # 腾讯词库

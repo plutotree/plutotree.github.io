@@ -41,19 +41,19 @@ aliases: [/2024-06-16/from-cronicle-to-n8n-as-workflow-solution.html]
 
 ### 借助n8n实现git仓库的同步更新
 
-配置流水线花费了一些时间，没找到直接参考的例子，只能一步步琢探索。
+配置流水线花费了一些时间，没找到直接参考的例子，只能一步步摸索。
 
 第一步：引入`GitHub Trigger`节点，配置了token之后，只看到一个`Test step`的按钮。点击之后，n8n能自动配置GitHub的Webhook的配置项。n8n区分了测试和正式的webhook地址，注意的是对于正式地址仍然需要手动在GitHub页面配置的。
 
 第二步：引入`HTTP request`节点，调用cronicle的API。
 
-简单测试了下发现流程就可以跑通了，但是这里的流水线没有对API执行的结果做回包解析。所以第三不便是需要引入`Code`节点，判断下下错误码，对于非0的情况直接抛异常了。
+简单测试了下发现流程就可以跑通了，但是这里的流水线没有对API执行的结果做回包解析。所以第三步是需要引入`Code`节点，判断下错误码，对于非0的情况直接抛异常了。
 
 ```javascript
 code=$input.item.json.code
 
 if (code !== 0) {
-  throw new Error(`HTTP request failed with code {data[0].code}`)
+  throw new Error(`HTTP request failed with code ${code}`)
 }
 
 return $input.item;

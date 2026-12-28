@@ -15,7 +15,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 尽管基础的 Markdown 语法简单直观，但不同解析器在实现上多少还是存在差异，特别是对于扩展的 Markdown 语法的支持上。
 
-- [GFM](https://github.github.com/gfm/)：目前最流行的 Mermaidarkdown 扩展规范了；
+- [GFM](https://github.github.com/gfm/)：目前最流行的 Markdown 扩展规范；
 - [Typora](https://typora.io/)：个人认为最好的 Markdown 编辑器和查看器，支持`windows`和`mac`，在 GFM 基础上，它还支持很多额外的扩展语法；
 - [kramdown](https://kramdown.gettalong.org/index.html)：作为`jekyll`的默认 Markdown 解析器，现在也是 github pages 默认的 markdown 解析器；
 - [markdownlint](https://marketplace.visualstudio.com/items?itemName=DavidAnson.vscode-markdownlint): VSCode 的 Markdown Lint 插件，可以检查语法是否规范；
@@ -52,7 +52,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 普通文本直接输入就好，但是文本中的换行是不生效的，即使在编辑器中能看到有换行效果，但是导出生成HTML仍然是不生效的。如果要实现换行的话，需要在行尾加上两个空格。直接用`<br/>`的html标签的话，也是能实现换行，不过这就不算是markdown语法了。
 
-如果中间有一行空行的话，则会产生是一个新的段落。换行对应到 html 的`<br/>`，段落对应到 html`<p> </p>`。
+如果中间有一行空行的话，则会产生一个新的段落。换行对应到 html 的`<br/>`，段落对应到 html`<p> </p>`。
 
 对于下述的Markdown 文本：
 
@@ -93,7 +93,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 ### 引用
 
-使用`>`即可进行引用，对应 html 的`<blockquote></blockquote>`，如果引用需要分多段的的话，可以在中间加一个仅包含`>`的一行即可。如果中间是一个空行的情况，大部分解析器会将其认为是 2 个引用块，也有部分会将其认为是 1 个引用块，使用中最好尽量避免中间有空行的情况出现。
+使用`>`即可进行引用，对应 html 的`<blockquote></blockquote>`，如果引用需要分多段的话，可以在中间加一个仅包含`>`的一行即可。如果中间是一个空行的情况，大部分解析器会将其认为是 2 个引用块，也有部分会将其认为是 1 个引用块，使用中最好尽量避免中间有空行的情况出现。
 
 李白曾经写过
 
@@ -128,7 +128,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 ```markdown
 1. Java
 
-   Java 连续霸榜 TIBOE 编程语言排行榜，已然成为业界最受欢迎的变成语言。
+   Java 连续霸榜 TIOBE 编程语言排行榜，已然成为业界最受欢迎的编程语言。
 
 2. C/C++
 
@@ -145,7 +145,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 1. Java
 
-   Java 连续霸榜 TIBOE 编程语言排行榜，已然成为业界最受欢迎的变成语言。
+   Java 连续霸榜 TIOBE 编程语言排行榜，已然成为业界最受欢迎的编程语言。
 
 2. C/C++
 
@@ -171,7 +171,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 ### 图片
 
-和链接的语法类似，图片需要在前面加上`!`，常见的写法`![展现名][图片地址]`，如果需要图片本身也是链接的话，在外层加上链接地址：`[![展现名][图片地址]](链接地址)`
+和链接的语法类似，图片需要在前面加上`!`，常见的写法`![展现名](图片地址)`，如果需要图片本身也是链接的话，在外层加上链接地址：`[![展现名](图片地址)](链接地址)`
 
 [![腾讯网图片](https://mat1.gtimg.com/pingjs/ext2020/qqindex2018/dist/img/qq_logo_2x.png)](https://www.qq.com)
 
@@ -197,7 +197,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 ### 转义字符
 
-由于一些符号在 markdown 中有了特殊含义，比如我们就是要输入`*abc*`，并不希望出现斜体的 abc，那么可以使用`\`作为转衣符，输入`\*abc\*`，结果为\*abc\*。
+由于一些符号在 markdown 中有了特殊含义，比如我们就是要输入`*abc*`，并不希望出现斜体的 abc，那么可以使用`\`作为转义符，输入`\*abc\*`，结果为\*abc\*。
 
 ## 扩展语法
 
@@ -207,6 +207,7 @@ Markdown 最早由 John Gruber 于 2004 年创立。2014 年发布的 CommonMark
 
 ```cpp
 int main(int argc, char *argv[])
+{
     cout << "hello world!" << endl;
     return 0;
 }
@@ -327,7 +328,7 @@ sequenceDiagram
 
 ### YAML 头信息
 
-在文件的头部使用使用独立行的`---`作为开始和终止，其中间部分会作为 metadata，并不会生成可视内容，这本来是[jekyll](https://jekyllrb.com/docs/front-matter/)的特殊格式，现在 Typora 也支持该语法（尽管不一定会生成 html 里面的 metadata）。
+在文件的头部使用独立行的`---`作为开始和终止，其中间部分会作为 metadata，并不会生成可视内容，这本来是[jekyll](https://jekyllrb.com/docs/front-matter/)的特殊格式，现在 Typora 也支持该语法（尽管不一定会生成 html 里面的 metadata）。
 
 ### Github emoji
 

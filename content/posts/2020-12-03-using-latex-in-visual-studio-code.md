@@ -6,9 +6,9 @@ slug: using-latex-in-visual-studio-code
 aliases: [/2020-12-03/using-latex-in-visual-studio-code.html]
 ---
 
-## 关于 LaTex
+## 关于 LaTeX
 
-[`LaTeX`](https://zh.wikipedia.org/wiki/LaTeX)是一种基于 TeX 的排版系统，而 TeX 是[高德纳](https://zh.wikipedia.org/wiki/%E9%AB%98%E5%BE%B7%E7%BA%B3)在发表《计算机程序艺术》的时候，因为当时的排版软件无法达到他的要求，自己编写的（牛人就是这么牛）。`LaTeX`非常适用于生成高质量的科技文章，在学术界用的较多，期刊杂志都会提供`LaTex`的模板，对于工科研究生来说算是必备的技能了。`LaTeX`作为一种标记语言，遵循的一个基本理念就是呈现和内容分离，和现在的 markdown 有点类似。
+[`LaTeX`](https://zh.wikipedia.org/wiki/LaTeX)是一种基于 TeX 的排版系统，而 TeX 是[高德纳](https://zh.wikipedia.org/wiki/%E9%AB%98%E5%BE%B7%E7%BA%B3)在发表《计算机程序设计艺术》的时候，因为当时的排版软件无法达到他的要求，自己编写的（牛人就是这么牛）。`LaTeX`非常适用于生成高质量的科技文章，在学术界用的较多，期刊杂志都会提供`LaTeX`的模板，对于工科研究生来说算是必备的技能了。`LaTeX`作为一种标记语言，遵循的一个基本理念就是呈现和内容分离，和现在的 markdown 有点类似。
 
 下面看看一个示例效果吧
 
@@ -51,7 +51,7 @@ aliases: [/2020-12-03/using-latex-in-visual-studio-code.html]
 
 ## 安装 TexLive
 
-目前最新的是`TexLive 2020`，可以在[官网](https://www.tug.org/texlive/)下载在线安装包，不过更建议直接下载完整的 ios 安装包。可以直接点击[链接](http://mirror.ctan.org/systems/texlive/Images/texlive2020.iso)下载，这个地址会自动选择合适的镜像地址。如果发现下载速度很慢，也可以在下述地址中手动选择，或者使用迅雷之类的工具进行下载：
+目前最新的是`TexLive 2020`，可以在[官网](https://www.tug.org/texlive/)下载在线安装包，不过更建议直接下载完整的 ISO 安装包。可以直接点击[链接](http://mirror.ctan.org/systems/texlive/Images/texlive2020.iso)下载，这个地址会自动选择合适的镜像地址。如果发现下载速度很慢，也可以在下述地址中手动选择，或者使用迅雷之类的工具进行下载：
 
 - 清华大学（北京）：<https://mirrors.tuna.tsinghua.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso>
 - 北京交通大学（北京）：<https://mirror.bjtu.edu.cn/ctan/systems/texlive/Images/texlive2020.iso>
@@ -60,7 +60,7 @@ aliases: [/2020-12-03/using-latex-in-visual-studio-code.html]
 - 重庆大学（重庆）：<https://mirrors.cqu.edu.cn/CTAN/systems/texlive/Images/texlive2020.iso>
 - 腾讯云：<https://mirrors.cloud.tencent.com/CTAN/systems/texlive/Images/texlive2020.iso>
 
-下载完之后可以直接用资源管理器打开可以直接加载（Windows10 支持，使用虚拟光驱），或者也可以使用压缩工具打开后直接解压缩。不管使用哪种方式，iso 文件或者解压后的文件需要保留，以方便后续安装宏包。
+下载完之后可以直接用资源管理器打开加载（Windows10 支持，使用虚拟光驱），或者也可以使用压缩工具打开后直接解压缩。不管使用哪种方式，iso 文件或者解压后的文件需要保留，以方便后续安装宏包。
 
 双击运行`install-tl-windows.bat`
 
@@ -84,7 +84,7 @@ aliases: [/2020-12-03/using-latex-in-visual-studio-code.html]
 
 ![image-20201203165405193](https://pic-1251468582.file.myqcloud.com/pic/2021/11/04/281094.png)
 
-安装完成之后点击`LaTex Workshop`插件的配置选项
+安装完成之后点击`LaTeX Workshop`插件的配置选项
 
 ![image-20201203201257832](https://pic-1251468582.file.myqcloud.com/pic/2021/11/04/8c4677.png)
 
@@ -126,7 +126,7 @@ aliases: [/2020-12-03/using-latex-in-visual-studio-code.html]
 
 ## 使用说明
 
-打开一个文件夹，新建一个 tex 文件，把前面那段代码拷贝进去，点击右上方的箭头进行编译，或者使用快捷键`Ctrl+Alt+B`，成功之后可以点击左边的`View Latex PDF`，默认会启动浏览器进行查看。
+打开一个文件夹，新建一个 tex 文件，把前面那段代码拷贝进去，点击右上方的箭头进行编译，或者使用快捷键`Ctrl+Alt+B`，成功之后可以点击左边的`View LaTeX PDF`，默认会启动浏览器进行查看。
 
 ![image-20201203202813198](https://pic-1251468582.file.myqcloud.com/pic/2021/11/04/68579a.png)
 

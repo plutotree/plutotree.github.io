@@ -6,7 +6,7 @@ slug: source-hans-font-intro
 aliases: [/2020-12-04/source-hans-font-intro.html]
 ---
 
-思源字体是 Adobe 和 Google 联合开发的开源字体，以 Apache 2.0 授权，可以免费商用。每套字体提供了 7 个尺寸，并且为中日韩，更具体的说大陆、香港、台湾、韩国、日本都进行了针对化的设计，包括[思源宋体](https://github.com/adobe-fonts/source-han-serif)、[思源黑体](https://github.com/adobe-fonts/source-han-sans)和[思源等宽](https://github.com/adobe-fonts/source-han-mono)三类字体。
+思源字体是 Adobe 和 Google 联合开发的开源字体，以 SIL Open Font License 1.1 授权，可以免费商用。每套字体提供了 7 个字重，并且为中日韩，更具体的说大陆、香港、台湾、韩国、日本都进行了针对性的设计，包括[思源宋体](https://github.com/adobe-fonts/source-han-serif)、[思源黑体](https://github.com/adobe-fonts/source-han-sans)和[思源等宽](https://github.com/adobe-fonts/source-han-mono)三类字体。
 
 ![image-20201204191346712](https://pic-1251468582.file.myqcloud.com/pic/2021/11/04/d7b86e.png)
 
@@ -31,7 +31,7 @@ scoop install nerd-fonts/Source-Han-Mono-SC
 | 思源黑体   | Source Han Sans  | Noto Sans CJK      |
 | 思源等宽   | Source Han Mono  | Noto Sans Mono CJK |
 
-在使用字体的时候需要注意的是引用的字体名是**Source Han Sans SC**（**SC**为简体中文缩写，对应大陆常见写法）。 如果使用的是**Source Han Sans**，那会使用日文的字体，包含的文字可能不全，另外部分子写法和我们正常的写法也会不一致。
+在使用字体的时候需要注意的是引用的字体名是**Source Han Sans SC**（**SC**为简体中文缩写，对应大陆常见写法）。 如果使用的是**Source Han Sans**，那会使用日文的字体，包含的文字可能不全，另外部分字写法和我们正常的写法也会不一致。
 
 - **SC**：Simplified Chinese (China)
 - **TC**：Traditional Chinese (Taiwan)

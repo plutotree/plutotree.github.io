@@ -25,11 +25,11 @@ slug: practical-examples-of-mcp-applications
 
 ### AI 工具的初步尝试
 
-使用 kimi、豆包、元宝等 AI 大模型时，尝试直接提问【[整理全国各大旅游城市近期天气情况，以表格形式返回](https://yuanbao.tencent.com/bot/app/share/chat/ntQkP3iMLbBN))】看似可行。但是由于缺乏实时的天气数据，结果也就缺乏意义了。
+使用 kimi、豆包、元宝等 AI 大模型时，尝试直接提问【[整理全国各大旅游城市近期天气情况，以表格形式返回](https://yuanbao.tencent.com/bot/app/share/chat/ntQkP3iMLbBN)】看似可行。但是由于缺乏实时的天气数据，结果也就缺乏意义了。
 
 ### MCP 标准化解决方案
 
-如果大模型能帮助我们调用 API，那问题就方便解决了，可以 API 接口形式五花八门，有什么办法能统一 API 接口标准呢。MCP（模型控制协议）通过统一接口标准，完美解决了 API 多样性和任务复杂性的矛盾。
+如果大模型能帮助我们调用 API，那问题就方便解决了，可是 API 接口形式五花八门，有什么办法能统一 API 接口标准呢。MCP（模型上下文协议）通过统一接口标准，完美解决了 API 多样性和任务复杂性的矛盾。
 
 下面我们看下集成了天气查询功能的 MCP 后，大模型的回答变化：
 
@@ -59,7 +59,7 @@ slug: practical-examples-of-mcp-applications
 
 ## API 聚合平台的 MCP 转型实践
 
-看完前面的的例子，有了 MCP 就能自动调用各类 API，而其能力自然也取决于 API 本身。这时候原来的一些 API 聚合平台是不是就能大显身手了。 下面以[ALApi](https://www.alapi.cn/)为例来展示下整体流程。
+看完前面的例子，有了 MCP 就能自动调用各类 API，而其能力自然也取决于 API 本身。这时候原来的一些 API 聚合平台是不是就能大显身手了。 下面以[ALApi](https://www.alapi.cn/)为例来展示下整体流程。
 
 常用的 MCP 服务是用 node.js 和 python 服务为主，而事实上语言不会有限制， 我们只要遵循一定标准规范就好，这个 ALApi 的[MCP 服务](https://github.com/ALAPI-SDK/mcp-alapi-cn)是用 go 实现的。
 
@@ -76,12 +76,12 @@ slug: practical-examples-of-mcp-applications
    ```bash
    git clone "https://github.com/ALAPI-SDK/mcp-alapi-cn.git"
    cd mcp-alapi-cn
-   git build
+   go build
    ```
 
 3. 系统集成
 
-   在 Cherry-Studio 中配置 MCP 服务，名称任选，命令填写前面编译来的`mlp-alapi-cn.exe`全路径，环境变量配置申请的 token 即可。
+   在 Cherry-Studio 中配置 MCP 服务，名称任选，命令填写前面编译出来的`mcp-alapi-cn.exe`全路径，环境变量配置申请的 token 即可。
 
    ![alapi-setting](https://pic-1251468582.file.myqcloud.com/pic/2025/04/22/OUwAgO.png)
 

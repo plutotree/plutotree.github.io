@@ -14,11 +14,11 @@ aliases: [/2021-09-06/create-github-blog-using-jekyll.html]
 - git 提交
 - 网页生效
 
-1. 选择合适的 jekyll 模版，也可以直接使用我的网站（记得删除\_posts 和 raw 目录）
+1. 选择合适的 jekyll 模板，也可以直接使用我的网站（记得删除\_posts 和 raw 目录）
 
    ```bash
    git clone "https://github.com/plutotree/plutotree.github.io.git"
-   cd plutotree.github.io.git
+   cd plutotree.github.io
    ```
 
 2. 安装必要的依赖，以及启动 jekyll
@@ -29,7 +29,7 @@ aliases: [/2021-09-06/create-github-blog-using-jekyll.html]
    export PATH="/opt/homebrew/opt/ruby@2.7/bin:$PATH" >> ~/.zshrc
    source ~/.zshrc
 
-   # 适用bundler做gem包管理
+   # 使用bundler做gem包管理
    gem install bundler
    bundle install
 

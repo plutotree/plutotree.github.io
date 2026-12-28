@@ -21,7 +21,7 @@ aliases: [/2021-11-22/latex-chinese-book-simple-template.html]
 % 设置页边距
 \usepackage[margin=3.18cm,a4paper]{geometry}
 
-% 在OverLeaf上可以使用指定字体
+% 在Overleaf上可以使用指定字体
 % \setmainfont{Caladea}
 
 \pagestyle{headings}

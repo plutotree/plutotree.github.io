@@ -74,7 +74,7 @@ update-ca-trust extract
 
 立刻尝试手动拷贝文件并且修改了下 nginx 配置，问题直接就解决了。
 
-之前的证书安装命令压根就没有指定`--fullchain-file`，而只是指定了`--key-file`和`--cert-file`，而在 nginx 下`--cert-file`是不需要的，`--fullchain-file`确实必须的。之前看文档的时候就错看了这一点结果悲剧了。
+之前的证书安装命令压根就没有指定`--fullchain-file`，而只是指定了`--key-file`和`--cert-file`，而在 nginx 下`--cert-file`是不需要的，`--fullchain-file`才是必须的。之前看文档的时候就错看了这一点结果悲剧了。
 
 ```bash
 acme.sh --install-cert -d plutotree.cn --cert-file /etc/nginx/conf.d/plutotree.cn.cer  --key-file /etc/nginx/conf.d/plutotree.cn.key --fullchain-file /etc/nginx/conf.d/fullchain.cer --reloadcmd "systemctl force-reload nginx"

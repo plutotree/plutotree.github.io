@@ -7,7 +7,7 @@ slug: use-scoop-as-windows-package-manager-experience
 aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
 ---
 
-如果有在 Mac 下用过`HomeBrew`的都知道，软件安装起来是多么方便。Windows 一直缺少这么方便的包管理工具。`Chocolatey`只能算是便捷的安装工具，和包管理工具差距还挺大的。`WinGet`可以算是一个包管理工具，只是目前支持的应用还比较少。以前有听说过[`Scoop`](https://scoop.sh)，印象中说法是支持的软件数量较少。不过最近试了下，发现其支持的软件数量已经相当广泛。各类常见开发工具自然不必说了，主流的软件其中包括部分国内软件都能在官方的 bucket 中找到。官方不支持的软件，我们也能通过第三方的 bucket 进行安装。目前我有 59 个软件是通过 scoop 进行安装了。
+如果有在 Mac 下用过`Homebrew`的都知道，软件安装起来是多么方便。Windows 一直缺少这么方便的包管理工具。`Chocolatey`只能算是便捷的安装工具，和包管理工具差距还挺大的。`WinGet`可以算是一个包管理工具，只是目前支持的应用还比较少。以前有听说过[`Scoop`](https://scoop.sh)，印象中说法是支持的软件数量较少。不过最近试了下，发现其支持的软件数量已经相当广泛。各类常见开发工具自然不必说了，主流的软件其中包括部分国内软件都能在官方的 bucket 中找到。官方不支持的软件，我们也能通过第三方的 bucket 进行安装。目前我有 59 个软件是通过 scoop 进行安装了。
 
 ![image-20240117194514171](https://pic-1251468582.file.myqcloud.com/pic/2024/01/17/767a1a.png)
 
@@ -27,7 +27,7 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
    scoop install nodejs
    ```
 
-3. 安装`extra`的软件 （也是官方维护，要求比`main`宽松）
+3. 安装`extras`的软件 （也是官方维护，要求比`main`宽松）
 
    ```powershell
    scoop bucket add extras
@@ -44,7 +44,7 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
 5. 安装字体
 
    ```powershell
-   scoop bucket add nerd-font
+   scoop bucket add nerd-fonts
    scoop install hack-nf
    ```
 
@@ -67,10 +67,10 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
    iex (new-object net.webclient).downloadstring('https://get.scoop.sh')
    ```
 
-2. 增加常用的 bucket，可以参考官方介绍的[bucket 列表](https://github.com/ScoopInstaller/Scoop?tab=readme-ov-file#known-application-buckets)（质量比较高），我目前只加了 extra 和 nerd-fonts
+2. 增加常用的 bucket，可以参考官方介绍的[bucket 列表](https://github.com/ScoopInstaller/Scoop?tab=readme-ov-file#known-application-buckets)（质量比较高），我目前只加了 extras 和 nerd-fonts
 
    ```powershell
-   scoop bucket add extra
+   scoop bucket add extras
    scoop bucket add nerd-fonts
    ```
 
@@ -80,7 +80,7 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
    scoop install aria2
    ```
 
-4. 从控制面版卸载不需要的程序，然后通过 scoop 进行安装和管理。
+4. 从控制面板卸载不需要的程序，然后通过 scoop 进行安装和管理。
 
 - 查找：`scoop search xx`
 - 安装： `scoop install xx`
@@ -94,17 +94,17 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
 
 ### 哪些软件不适合
 
-绿色软件是更适合的，而和系统关联性太强的软件是不适合的，尤其是需要管理员权限进行安装的。尽管 scoop 也支持使用管理权限进行安装，但是同样更新和卸载也许要管理权限，我觉得就没必要了而且维护起来会比较麻烦。
+绿色软件是更适合的，而和系统关联性太强的软件是不适合的，尤其是需要管理员权限进行安装的。尽管 scoop 也支持使用管理权限进行安装，但是同样更新和卸载也需要管理权限，我觉得就没必要了而且维护起来会比较麻烦。
 
 目前就我电脑上的软件而言，没有使用 scoop 管理的主要是：
 
 1. 系统驱动和厂商管理工具，比如 Nvidia、HP 等管理工具；
 2. 微软的开发工具和环境依赖，比如`Microsoft Visual C++ xx Redistributables`、`Microsoft Windows Desktop Runtime`等；
 3. 微软自带的部分商店应用，比如主题、微软 TODO 工具、画图工具、3D 查看器等；
-4. 和系统关联系比较大，或者不方便迁移出来的，比如 Adobe 系列、Office 软件、iTunes、输入法等；
+4. 和系统关联性比较大，或者不方便迁移出来的，比如 Adobe 系列、Office 软件、iTunes、输入法等；
 5. 平台类软件，需要使用其更新管理，比如 steam、Epic 等，后续需要研究下；
 6. 专业软件，或者内部使用的软件；
-7. 部分还没来得及迁移的软件，比如 TortoseSVN、QQ、微云等；
+7. 部分还没来得及迁移的软件，比如 TortoiseSVN、QQ、微云等；
 
 ### 查找软件
 
@@ -112,7 +112,7 @@ aliases: [/2024-01-17/use-scoop-as-windows-package-manager-experience.html]
 
 ![image-20240117195631058](https://pic-1251468582.file.myqcloud.com/pic/2024/01/17/fb9b29.png)
 
-在官方查找不到的时候，可以扩展到第三方，找到之后可以修改后何如自己的 bucket 中。第三方的 bucket 其实质量并一定能保证，最后看下描述文件内容，以及是否从官网下载。还有部分维护破解软件的第三方 bucket，建议就不要使用了。还有就是关注下 bucket 的 star 数量，毕竟 star 多点还是稍微靠谱点。这个[网站](https://rasa.github.io/scoop-directory/by-stars)提供按 star 数量排名的 bucket 列表，也可以参考下，蛮多是中国人维护的 bucket。
+在官方查找不到的时候，可以扩展到第三方，找到之后可以修改后放入自己的 bucket 中。第三方的 bucket 其实质量并不一定能保证，最后看下描述文件内容，以及是否从官网下载。还有部分维护破解软件的第三方 bucket，建议就不要使用了。还有就是关注下 bucket 的 star 数量，毕竟 star 多点还是稍微靠谱点。这个[网站](https://rasa.github.io/scoop-directory/by-stars)提供按 star 数量排名的 bucket 列表，也可以参考下，蛮多是中国人维护的 bucket。
 
 ![image-20240117200008573](https://pic-1251468582.file.myqcloud.com/pic/2024/01/17/6b538b.png)
 

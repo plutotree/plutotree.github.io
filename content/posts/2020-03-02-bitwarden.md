@@ -16,7 +16,7 @@ aliases: [/2020-03-02/bitwarden.html]
 
 ## 搭建 web 服务器
 
-- 拥有一台自己的服务器，拥有一个自己的域名，建议使用一个二级域名作为 bitwarden 服务，下文以`bw.yourdomail.com`为例。国内域名要走备案流程复杂，国外的话就很方便了。这个流程就不细述了。
+- 拥有一台自己的服务器，拥有一个自己的域名，建议使用一个二级域名作为 bitwarden 服务，下文以`bw.yourdomain.com`为例。国内域名要走备案流程复杂，国外的话就很方便了。这个流程就不细述了。
 
 - 申请 https 证书，不得不说[acme.sh](https://github.com/acmesh-official/acme.sh)一键申请&部署证书，真的是太方便了
 
@@ -34,23 +34,23 @@ aliases: [/2020-03-02/bitwarden.html]
   acme.sh  --issue -d xx.yourdomain.com --standalone
   ```
 
-  - 拷贝证书：nginx 的配置文件和证书文件放在`/etc/nginx.conf/conf.d/`目录下
+  - 拷贝证书：nginx 的配置文件和证书文件放在`/etc/nginx/conf.d/`目录下
 
     ```bash
     acme.sh --installcert -d xx.yourdomain.com \
-    --fullchain-file /etc/nginx/conf.d/xx.yourdomail.com.crt \
-    --key-file /etc/nginx/conf.d/xx.yourdomail.com.key \
+    --fullchain-file /etc/nginx/conf.d/xx.yourdomain.com.crt \
+    --key-file /etc/nginx/conf.d/xx.yourdomain.com.key \
     --reloadcmd "systemctl restart nginx"
     ```
 
-- 用 nginx 实现域名的转发，对于`https://xx.yourdomail.com`的请求转发至本地的 12345 端口，即后续部署的 bitwarden 服务的端口，nginx 的完整配置文件`/etc/nginx/conf.d/xx.yourdomail.com.conf`如下:
+- 用 nginx 实现域名的转发，对于`https://xx.yourdomain.com`的请求转发至本地的 12345 端口，即后续部署的 bitwarden 服务的端口，nginx 的完整配置文件`/etc/nginx/conf.d/xx.yourdomain.com.conf`如下:
 
   ```bash
   server {
       listen 443 ssl;
-      server_name xx.yourdomail.com;
-      ssl_certificate conf.d/xx.yourdomail.com.crt;
-      ssl_certificate_key conf.d/xx.yourdomail.com.key;
+      server_name xx.yourdomain.com;
+      ssl_certificate conf.d/xx.yourdomain.com.crt;
+      ssl_certificate_key conf.d/xx.yourdomain.com.key;
       ssl_session_timeout 5m;
       ssl_protocols TLSv1 TLSv1.1 TLSv1.2;
       ssl_ciphers ECDHE-RSA-AES128-GCM-SHA256:HIGH:!aNULL:!MD5:!RC4:!DHE;
@@ -68,7 +68,7 @@ aliases: [/2020-03-02/bitwarden.html]
 
 ## 部署 bitwarden 服务
 
-由于官方的服务需要用到 sqlserver，资源占用较大，推荐使用[bitwarden_rs](https://github.com/dani-garcia/bitwarden_rs)，用 ruby 实现的 bitwarden 服务端兼容版本，这就是开源的好处。
+由于官方的服务需要用到 sqlserver，资源占用较大，推荐使用[bitwarden_rs](https://github.com/dani-garcia/bitwarden_rs)，用 Rust 实现的 bitwarden 服务端兼容版本，这就是开源的好处。
 
 不得不说 docker 安装真的是太方便，两句命令搞定：第二句里面我把对外的端口调整成了 12345，而不是默认的 80，就是前面所配置的 nginx 转发目标地址。
 
@@ -81,7 +81,7 @@ docker run -d --name bitwarden -v /bw-data/:/data/ -p 12345:80 bitwardenrs/serve
 
 官方的[教程](https://help.bitwarden.com/article/import-from-1password/)说的比较清楚，导入操作很快，有几点提一下：
 
-- 登录信息比较成功迁移，包括登录密码的历史信息、收藏信息都能比较完整导入到 bitwarden；
+- 登录信息能够成功迁移，包括登录密码的历史信息、收藏信息都能比较完整导入到 bitwarden；
 
 - 安全备注以及密码、会员信息、护照、软件许可、银行账户等类别能成功导入到 bitwarden，不过都是作为安全笔记的类型而存在，除了部分字段外，原始信息基本上都作为了自定义字段进行保存；
 
@@ -90,12 +90,12 @@ docker run -d --name bitwarden -v /bw-data/:/data/ -p 12345:80 bitwardenrs/serve
 ## 使用感受
 
 1. 1password 有非常完善的类型，包含信用卡、护照、银行账户、邮箱、软件 license、服务器、数据库等等，并且每个类型的字段都非常完整。对比而言，bitwarden 只有卡片和身份两个类型，卡片只有信用卡的最基础的几个字段，身份是相对完整的个人信息。所以除了登录密码，bitwarden 维护其他数据还是不太方便。
-2. 1password 是或做比较实时地自动同步，而 bitwarden 的自动同步间隔是非常长的，几个小时才同步一次，而且没有发现有自动同步的时间设置选项，官方回复[在此](https://www.reddit.com/r/Bitwarden/comments/75i6xm/is_there_a_way_to_change_the_sync_frequency/)，的确没有相关同步时间选项，只能手动同步；
+2. 1password 会比较实时地自动同步，而 bitwarden 的自动同步间隔是非常长的，几个小时才同步一次，而且没有发现有自动同步的时间设置选项，官方回复[在此](https://www.reddit.com/r/Bitwarden/comments/75i6xm/is_there_a_way_to_change_the_sync_frequency/)，的确没有相关同步时间选项，只能手动同步；
 3. 其他待补充
 
 ## 二步验证（TOTP）
 
-TOTP (Time-based One-Time Password) 直接翻译就是有有效期的一次性密码，只是他的场景用在了登录时的二次验证，所以就姑且叫他二次验证吧。对 TOTP 想要了解更多的，[这篇文章](https://www.iplaysoft.com/two-factor-authentication.html)做了不错的介绍，当然也可以直接看[wiki](https://en.wikipedia.org/wiki/Time-based_One-time_Password_algorithm)。
+TOTP (Time-based One-Time Password) 直接翻译就是有有效期的一次性密码，只是它的场景用在了登录时的二次验证，所以就姑且叫它二次验证吧。对 TOTP 想要了解更多的，[这篇文章](https://www.iplaysoft.com/two-factor-authentication.html)做了不错的介绍，当然也可以直接看[wiki](https://en.wikipedia.org/wiki/Time-based_One-time_Password_algorithm)。
 
 官方版本需要付费的 TOTP 功能在自己搭建 bitwarden_rs 服务直接支持了，不过涉及到扫描二维码，相关操作需要用手机上的 bitwarden app 进行。操作很简单，编辑相应的登录项，选择 totp 字段，扫描屏幕二维码，搞定！在实际使用时不会自动切换到 totp 验证码，需要手动拷贝（也可能是我的操作姿势不对？后面再确认）
 

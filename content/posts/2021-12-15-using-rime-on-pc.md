@@ -12,7 +12,7 @@ aliases: [/2021-12-15/using-rime-on-pc.html]
 
 ## 选择一款开源的输入法
 
-[RIME](https://rime.im/)算是最好、最强大的开源输入法，甚至没有之一。它在一个统一的后端服务基础上，利用不同的前端来支持 Windows、MacOS、Android、Linux，实现跨操作系统和跨设备。在 Windows 下叫“小狼毫” (Weasel)，在 Mac 下是“鼠须管” (Squirrel)，在 Linux 下叫“中州韵” (ibus)。此外还有 Android 版本。这里只介绍 windows 和 mac 上的安装和使用方式，而 iOS 上输入法如果不打开联网权限安全和隐私保护是可靠的。
+[RIME](https://rime.im/)算是最好、最强大的开源输入法，甚至没有之一。它在一个统一的后端服务基础上，利用不同的前端来支持 Windows、MacOS、Android、Linux，实现跨操作系统和跨设备。在 Windows 下叫“小狼毫” (Weasel)，在 Mac 下是“鼠须管” (Squirrel)，在 Linux 下叫“中州韵” (ibus)。此外还有 Android 版本。这里只介绍 windows 和 mac 上的安装和使用方式，而 iOS 上输入法如果不打开联网权限，安全和隐私保护是可靠的。
 
 ## 安装及基础使用
 
@@ -20,7 +20,7 @@ aliases: [/2021-12-15/using-rime-on-pc.html]
 
 1. 在官网下载[小狼毫](https://rime.im/download/)；
 
-2. 安裝完成需要选择输入方案，可以只保留朙月输入法，在皮肤选择中可以选择自己喜欢的样式
+2. 安装完成需要选择输入方案，可以只保留朙月输入法，在皮肤选择中可以选择自己喜欢的样式
 
    ![image-20230206181740122](https://pic-1251468582.file.myqcloud.com/pic/2023/02/06/742201.png)
 
@@ -28,7 +28,7 @@ aliases: [/2021-12-15/using-rime-on-pc.html]
 
    ![image-20230206182144701](https://pic-1251468582.file.myqcloud.com/pic/2023/02/06/7edf8d.png)
 
-4. 默认的是纵向选择候选词，可能不符合一般的使用习惯，可以打开目录`%APPDATA%\Rime`中下的文件`weasel.custom.yaml`（如果不存在的话则新建即可），增加下述内容：
+4. 默认的是纵向选择候选词，可能不符合一般的使用习惯，可以打开目录`%APPDATA%\Rime`下的文件`weasel.custom.yaml`（如果不存在的话则新建即可），增加下述内容：
 
    ```yaml
    patch:

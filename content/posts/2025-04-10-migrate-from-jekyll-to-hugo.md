@@ -101,7 +101,7 @@ var a = function (e, t) {
 
 方案 1：修改 Valine 中请求的 url 以及回包解析逻辑。方案修改起来很容易，最大的问题是会暴露了密钥。
 
-- 修改请求 URL：`api.njqq.cn/api/qqinfo?qq=xxx` 修改成 `https://api.nsmao.net/api/qq/query?key=xx&qq=`
+- 修改请求 URL：`api.qjqq.cn/api/qqinfo?qq=xxx` 修改成 `https://api.nsmao.net/api/qq/query?key=xx&qq=`
 - 修改昵称和头像的获取：`{var r=n.name,a=n.imgurl` 修改成 `{var r=n.data.nick,a=n.data.avatar`。
 
 方案 2：后台提供中转服务
@@ -238,7 +238,7 @@ func main() {
 }
 ```
 
-另外还需要在 nginx 配置中进行 proxy_pass 的转发配置，这里不再赘述i。
+另外还需要在 nginx 配置中进行 proxy_pass 的转发配置，这里不再赘述。
 
 ## 评论数据迁移
 
@@ -248,4 +248,4 @@ func main() {
 
 ## 总结
 
-Valine 评论系统现在已经基于处理停止维护的状态了，而且新的版本源友也没有完全开源的服务，存在较大的局限性。未来如果有时间的话，升级 Waline 似乎是一个比较好的选择。Waline 不仅功能更完善，还提供了更好的国内访问体验和开源支持。另外最大的差异其实是 Waline 是需要后台服务，这一点可以说是优点，也可以说是限制。
+Valine 评论系统现在已经基本处于停止维护的状态了，而且新的版本也没有完全开源，存在较大的局限性。未来如果有时间的话，升级 Waline 似乎是一个比较好的选择。Waline 不仅功能更完善，还提供了更好的国内访问体验和开源支持。另外最大的差异其实是 Waline 是需要后台服务，这一点可以说是优点，也可以说是限制。

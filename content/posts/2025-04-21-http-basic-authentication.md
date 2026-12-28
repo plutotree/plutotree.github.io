@@ -3,7 +3,7 @@ title: HTTP Basic Authentication (HTTP 基本认证)
 date: 2025-04-21T21:00:00+08:00
 tags: [http, Authentication]
 description: 对于部署的一些纯前端系统，本身并没有内置用户校验。但是我们又不希望其他用户能无限制使用，所以希望能有简单的用户校验流程。这就需要用到 HTTP Basic Authentication (HTTP 基本认证) 。
-featuredImage: https://pic-1251468582.file.myqcloud.com/pic/2025/04/21/kWEQqa.png
+featuredImage: https://pic-1251468582.file.myqcloud.com/pic/2026/12/28/6f27c8.webp
 slug: http-basic-authentication
 ---
 
@@ -42,7 +42,7 @@ sequenceDiagram
    - 如果验证成功，返回 200 OK 和资源。
    - 如果验证失败，返回 401 Unauthorized 并要求重新认证。
 
-下面我们用 curl 命令的交互来看下整个流程能更加清晰，可以使用参数`-u` 来指定用户名和密码，而实际处理中会对用户名和密码计算 MD5，并填充到 Authorization 的 Header 中。
+下面我们用 curl 命令的交互来看下整个流程能更加清晰，可以使用参数`-u` 来指定用户名和密码。实际处理中会将 `用户名:密码` 做 Base64 编码，并填充到 Authorization 的 Header 中。
 
 ```bash
 curl --verbose "https://some.examples.com"
@@ -103,7 +103,7 @@ curl -u user:pwd --verbose "https://some.examples.com"
 ```conf
 location / {
     auth_basic "Need Authorization";  # 认证提示内容，显示取决于客户端实现
-    auth_basic_user_file /etc/nginx/conf.d/auth.htpasswd
+    auth_basic_user_file /etc/nginx/conf.d/auth.htpasswd;
 
     # 其他的配置
 }

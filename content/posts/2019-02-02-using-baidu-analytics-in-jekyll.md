@@ -26,7 +26,7 @@ aliases: [/2019-02-01/using-baidu-analytics-in-jekyll.html]
 
 [百度统计](https://tongji.baidu.com)的方式也类似，如果想要在 header 引入的话可以考虑放在`_includes/head.html`。
 
-这时候本地调试也会上报统计，这种情况如果不想上报的话，需要加上判断条件。这里用了`jekyll.enviroment`变量，该变量在 github pages 发布的时候会设置成`production`，而本地没有设置该变量就不会引入该 script。注意下代码的`%`需要加上对应的`{`和`}`（没有直接加是因为会被 jekyll 自动处理）
+这时候本地调试也会上报统计，这种情况如果不想上报的话，需要加上判断条件。这里用了`jekyll.environment`变量，该变量在 github pages 发布的时候会设置成`production`，而本地没有设置该变量就不会引入该 script。注意下代码的`%`需要加上对应的`{`和`}`（没有直接加是因为会被 jekyll 自动处理）
 
 ```javascript
 %- if jekyll.environment == 'production' -%
@@ -48,7 +48,7 @@ JEKYLL_ENV=production bundle exec jekyll serve
 
 ## 更新
 
-腾讯分析将于 2020 年 12 月 31 日下线，这里引导的腾讯移动分析也将在 2021 年 3 月份下线，所以只能放弃腾讯分析了。
+腾讯分析将于 2020 年 12 月 31 日下线，这里提到的腾讯移动分析也将在 2021 年 3 月份下线，所以只能放弃腾讯分析了。
 
 ![image-20201203214147198](https://pic-1251468582.file.myqcloud.com/pic/2021/11/04/49ed9a.png)
 

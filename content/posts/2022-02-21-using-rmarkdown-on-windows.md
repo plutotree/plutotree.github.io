@@ -1,5 +1,5 @@
 ---
-title: Windows 下 R mardown 入门实战
+title: Windows 下 R Markdown 入门实战
 date: 2022-02-20 19:30:00 +0800
 tags: [rmarkdown]
 slug: using-rmarkdown-on-windows
@@ -33,9 +33,9 @@ aliases: [/2022-02-20/using-rmarkdown-on-windows.html]
   - 设置环境变量，将`C:\Program Files\R\R-4.1.2\bin\x64`添加到`PATH`中；
   - 命令行指定语句
     - 执行`rscript.exe -e "sqrt(1:10)"`，可以看到命令行能直接输出
-    - 执行`rscript.exe -e "plot(1:10,sqrt(1:10))"`，这时候看不到窗口输出，在当面目录会生成`Rplots.pdf`文件；
+    - 执行`rscript.exe -e "plot(1:10,sqrt(1:10))"`，这时候看不到窗口输出，在当前目录会生成`Rplots.pdf`文件；
   - 执行文件
-    - 执行`rscript.exe -f "demo.r"`
+    - 执行`rscript.exe "demo.r"`
 
 - 使用命令行执行指定文件：
 

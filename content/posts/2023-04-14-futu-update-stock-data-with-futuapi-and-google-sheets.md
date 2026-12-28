@@ -39,7 +39,7 @@ Google官方提供了非常详细的[示例](https://developers.google.com/sheet
 ```python
 try:
     sheets = GoogleSheets(token_file)
-except InvalidCrendentialException as err:
+except InvalidCredentialException as err:
     DoAuth(token_file)
     sheets = GoogleSheets(token_file)
 

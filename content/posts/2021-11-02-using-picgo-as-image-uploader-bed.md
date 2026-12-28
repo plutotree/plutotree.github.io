@@ -8,7 +8,7 @@ aliases: [/2021-11-02/using-picgo-as-image-uploader-bed.html]
 
 ## 前言
 
-Markdown 已然成为事实上的技术文档编写标准，作为 markdown 编辑器，typora 也收到越来越多人的推荐和喜爱。在 markdown 中我们经常需要插入图片，而 markdown 只是普通文本文件，因此图片只能作为外部链接而存在。这里的链接可以使用本地的相对路径，也可以使用网络 url。当使用网络 url 的时候，我们需要一个地方去维护和存储图片，这就是我们所谓的“图床”。
+Markdown 已然成为事实上的技术文档编写标准，作为 markdown 编辑器，typora 也受到越来越多人的推荐和喜爱。在 markdown 中我们经常需要插入图片，而 markdown 只是普通文本文件，因此图片只能作为外部链接而存在。这里的链接可以使用本地的相对路径，也可以使用网络 url。当使用网络 url 的时候，我们需要一个地方去维护和存储图片，这就是我们所谓的“图床”。
 
 而我之前一直没有考虑使用图床，图片都是和 markdown 文件一起在 git 里面维护，主要的考虑点有：
 
@@ -24,7 +24,7 @@ Markdown 已然成为事实上的技术文档编写标准，作为 markdown 编�
 4. 本地存储图片时，图片存储路径在不同场景有差异，不方便统一管理；
 5. 不能方便地进行图片的动态缩放；
 
-权衡之后决定还是决定拥抱“图床”。typora 自带支持 iPic、uPic、PicGo 等图片上传工具，我选择国人开发的 PicGo。另外因为一直在用腾讯云服务器，自然选择了腾讯云 cos 作为图床的云存储。
+权衡之后还是决定拥抱“图床”。typora 自带支持 iPic、uPic、PicGo 等图片上传工具，我选择国人开发的 PicGo。另外因为一直在用腾讯云服务器，自然选择了腾讯云 cos 作为图床的云存储。
 
 ## 腾讯云
 
@@ -44,11 +44,11 @@ Markdown 已然成为事实上的技术文档编写标准，作为 markdown 编�
 
 ### 数据万象
 
-使用图床还有一点很重要的作用是能实现动态的图片处理，简单的比如缩放、裁剪，复杂的比如高斯模糊、水印等等，这里需要用到腾讯的[数据万象](https://console.cloud.tencent.com/ci)。在数据万象的存储通管理中，选择绑定存储桶即可。
+使用图床还有一点很重要的作用是能实现动态的图片处理，简单的比如缩放、裁剪，复杂的比如高斯模糊、水印等等，这里需要用到腾讯的[数据万象](https://console.cloud.tencent.com/ci)。在数据万象的存储桶管理中，选择绑定存储桶即可。
 
 ![image-20211103182342325](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/fc984c.png)
 
-点击存储通名称进入管理页面，发现这里也有个域名管理，通过这个域名访问才会支持图片的在线处理功能，这个域名本身也是支持 cdn 加速的，我们会统一采用这个域名来提供用户访问。
+点击存储桶名称进入管理页面，发现这里也有个域名管理，通过这个域名访问才会支持图片的在线处理功能，这个域名本身也是支持 cdn 加速的，我们会统一采用这个域名来提供用户访问。
 
 ![image-20211103182312319](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/752d6c.png)
 
@@ -66,11 +66,11 @@ Markdown 已然成为事实上的技术文档编写标准，作为 markdown 编�
 
 ## Picgo
 
-[PicGo](https://github.com/Molunerfinn/PicGo)是一款开源跨平台的图片上传工具，能方便地上传至各种图床和云存储服务器上。可以使用带图片 GUI 的应用，也可以直接使用其核心部分基于命令行的[PicGo-Core](https://picgo.github.io/PicGo-Core-Doc/)。我推荐直接使用 PicGo-Core，再加上[插件能力](https://github.com/PicGo/Awesome-PicGo)足够满足我们的需求了。
+[PicGo](https://github.com/Molunerfinn/PicGo)是一款开源跨平台的图片上传工具，能方便地上传至各种图床和云存储服务器上。可以使用带图形界面（GUI）的应用，也可以直接使用其核心部分基于命令行的[PicGo-Core](https://picgo.github.io/PicGo-Core-Doc/)。我推荐直接使用 PicGo-Core，再加上[插件能力](https://github.com/PicGo/Awesome-PicGo)足够满足我们的需求了。
 
 ```bash
 # 如果没有npm的话需要先安装
-# brew install npm
+# brew install node
 # 安装picgo
 npm install picgo -g
 # 安装picgo插件
@@ -111,7 +111,7 @@ picgo install rename-file
 
 ![image-20211103191206334](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png)
 
-比如这个地址<https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png，>，可以查看其链接规则是符合 rename-file 插件的配置的。
+比如这个地址 <https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/80da56.png>，可以查看其链接规则是符合 rename-file 插件的配置的。
 
 ## Typora
 
@@ -119,7 +119,7 @@ picgo install rename-file
 
 ![image-20211103191432287](https://pic-1251468582.file.myqcloud.com/pic/2021/11/03/30c0b7.png)
 
-这里要注意下 mac 系统的`PicGo-Core`选项并不可用，需要选择`Custom Commeand`，手动输入命令。另外命令还需要输入完整地址（我尝试了三遍才知道）。我配置的命令内容如下：
+这里要注意下 mac 系统的`PicGo-Core`选项并不可用，需要选择`Custom Command`，手动输入命令。另外命令还需要输入完整地址（我尝试了三遍才知道）。我配置的命令内容如下：
 
 ```bash
 /opt/homebrew/bin/node /opt/homebrew/bin/picgo upload
